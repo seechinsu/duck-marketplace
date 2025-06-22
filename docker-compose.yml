@@ -61,23 +61,6 @@ services:
     networks:
       - duck-network
 
-  # Prisma Studio (Optional - for database management)
-  prisma-studio:
-    build: .
-    container_name: duck-prisma-studio
-    restart: unless-stopped
-    ports:
-      - "5555:5555"
-    environment:
-      - DATABASE_URL=postgresql://duck_user:duck_password@postgres:5432/duck_marketplace?connect_timeout=300
-    command: pnpm dlx prisma studio --hostname 0.0.0.0 --port 5555
-    depends_on:
-      - postgres
-    networks:
-      - duck-network
-    profiles:
-      - tools
-
 volumes:
   postgres_data:
 

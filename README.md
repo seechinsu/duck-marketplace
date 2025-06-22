@@ -79,7 +79,6 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 5. **Access the application**
    - Main app: http://localhost:3000
-   - Prisma Studio: http://localhost:5555 (optional)
 
 ### Option 2: Local Development
 
