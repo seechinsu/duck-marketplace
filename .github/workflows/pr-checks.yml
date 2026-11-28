@@ -1,0 +1,20 @@
+# Minimal PR checks for a test agent repo (duck-marketplace). Copy to .github/workflows/pr-checks.yml.
+# Matches the Phase 2 plan section 10: the job name `test` is the required status check that
+# apply-rulesets.sh --required-check test adds. admin/test-merger.py adds .cmddeck/ci-fail on its
+# red PR to make this fail on purpose. Replace the last step with the repo's real test command.
+name: pr-checks
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test-only failure switch
+        run: |
+          if [ -e .cmddeck/ci-fail ]; then echo "::error::.cmddeck/ci-fail is present"; exit 1; fi
+      - name: tests
+        run: echo "no tests yet"
