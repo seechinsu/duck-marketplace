@@ -1,5 +1,6 @@
 import { createYoga } from 'graphql-yoga';
-import { useDisableIntrospection } from '@graphql-yoga/plugin-disable-introspection';
+// Aliased: a `use*` name makes react-hooks/rules-of-hooks treat this plain plugin factory as a hook.
+import { useDisableIntrospection as disableIntrospection } from '@graphql-yoga/plugin-disable-introspection';
 import { schema } from '@/graphql/schema';
 
 const isProduction = process.env.NODE_ENV === 'production';
@@ -8,7 +9,7 @@ const { handleRequest } = createYoga({
   schema,
   graphqlEndpoint: '/api/graphql',
   graphiql: !isProduction,
-  plugins: isProduction ? [useDisableIntrospection()] : [],
+  plugins: isProduction ? [disableIntrospection()] : [],
 });
 
 // Next 15 type-checks route handler signatures; Yoga's own (request, serverContext) signature fails it.
