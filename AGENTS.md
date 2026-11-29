@@ -5,7 +5,7 @@
 Modernization plan and findings: docs/modernization-audit.md
 
 ## OVERVIEW
-Early-stage duck marketplace: Next.js 14 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
+Early-stage duck marketplace: Next.js 15 + React 19 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
 
 ## STRUCTURE
 ```
@@ -25,7 +25,7 @@ duck-marketplace/
 ## WHERE TO LOOK
 | Task | Location | Notes |
 |------|----------|-------|
-| DB access | `src/lib/db.ts` | import `{ prisma }` from `@/lib/db`; never `new PrismaClient()` in app code |
+| DB access | `src/lib/db.ts` | import `{ prisma }` from `@/lib/db`; never `new PrismaClient()` in app code. Client is generated into `src/generated/prisma` (gitignored; run `bun run db:generate`); types import from `@/generated/prisma/client`. Seed is configured in `prisma.config.ts` |
 | Data model | `prisma/schema.prisma` | 8 models; all FKs `onDelete: Cascade`; tables mapped plural (`@@map`) |
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, return `NextResponse.json(..., { status })` |
 | Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline |

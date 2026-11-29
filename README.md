@@ -4,7 +4,7 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 ## 🚀 Features
 
-- **Modern Tech Stack**: Next.js 14 with App Router, TypeScript, and Tailwind CSS
+- **Modern Tech Stack**: Next.js 15 and React 19 with App Router, TypeScript, and Tailwind CSS
 - **Database**: PostgreSQL with Prisma ORM for type-safe database operations
 - **Authentication**: Clerk authentication system with social login support
 - **User Roles**: Admin, Seller, and User roles with different permissions
@@ -20,7 +20,7 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: Next.js 14, TypeScript, Tailwind CSS, Heroicons, Lucide React
+- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS, Heroicons, Lucide React
 - **Backend**: Next.js API Routes, Prisma ORM, GraphQL Yoga
 - **Database**: PostgreSQL 15
 - **Authentication**: Clerk with social login and multi-factor authentication
@@ -108,6 +108,8 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
    bun run db:migrate
    bun run db:seed
    ```
+
+   Prisma 7 generates the client into `src/generated/prisma` (gitignored), so run `db:generate` after every install and schema change. The seed is configured in `prisma.config.ts`, and `db:migrate` does not seed or generate automatically.
 
    `db:migrate` applies the committed baseline migration `0_init`. Databases previously created with `db push` must be baselined once with `bunx prisma migrate resolve --applied 0_init`.
 
@@ -315,6 +317,7 @@ duck-marketplace/
 ├── prisma/
 │   ├── schema.prisma      # Database schema
 │   └── seed.ts           # Database seed script
+├── prisma.config.ts      # Prisma CLI config (schema, migrations, seed, DATABASE_URL)
 ├── docker-compose.yml    # Docker services
 ├── Dockerfile           # Application container
 ├── eslint.config.js     # ESLint configuration
