@@ -5,7 +5,7 @@
 Modernization plan and findings: docs/modernization-audit.md
 
 ## OVERVIEW
-Early-stage duck marketplace: Next.js 14 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
+Early-stage duck marketplace: Next.js 15 + React 19 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
 
 ## STRUCTURE
 ```
