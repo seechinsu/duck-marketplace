@@ -57,6 +57,7 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 - Validation is manual truthiness checks; `zod` + `react-hook-form` are installed but unused despite README.
 - Errors in routes: `try/catch` -> `console.error` -> generic 500 JSON. No shared error helper.
 - Branches: agents may only create `agent/*` branches (repository ruleset); one PR per step, as in docs/modernization-audit.md.
+- Stacked PRs: branch each layer from its parent layer's final commit and never merge layers into each other, so GitHub's auto-rebase replays cleanly after a lower layer merges. Agents cannot force-push, so a layer that needs restacking gets a new branch. GitHub only honors the owner's ruleset bypass for the lowest PR in a stack, so stacks are merged one layer at a time from the bottom.
 - Money fields are Prisma `Decimal` (`Product.price`, `Order.total`, `OrderItem.price`) - convert before JSON/arithmetic.
 
 ## ANTI-PATTERNS (THIS PROJECT)
