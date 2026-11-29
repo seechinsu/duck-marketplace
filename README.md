@@ -109,6 +109,8 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
    bun run db:seed
    ```
 
+   Prisma 7 generates the client into `src/generated/prisma` (gitignored), so run `db:generate` after every install and schema change. The seed is configured in `prisma.config.ts`, and `db:migrate` does not seed or generate automatically.
+
    `db:migrate` applies the committed baseline migration `0_init`. Databases previously created with `db push` must be baselined once with `bunx prisma migrate resolve --applied 0_init`.
 
 6. **Start the development server**
@@ -315,6 +317,7 @@ duck-marketplace/
 ├── prisma/
 │   ├── schema.prisma      # Database schema
 │   └── seed.ts           # Database seed script
+├── prisma.config.ts      # Prisma CLI config (schema, migrations, seed, DATABASE_URL)
 ├── docker-compose.yml    # Docker services
 ├── Dockerfile           # Application container
 ├── eslint.config.js     # ESLint configuration
