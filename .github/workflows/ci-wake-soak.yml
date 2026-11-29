@@ -1,0 +1,9 @@
+name: ci-wake-soak
+on: pull_request
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Wait 40 minutes (cmddeck CI wake-up soak test; never merge this)
+        run: sleep 2400
