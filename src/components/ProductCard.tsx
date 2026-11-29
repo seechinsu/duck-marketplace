@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { StarIcon } from '@heroicons/react/20/solid'
+import { Star as StarIcon } from 'lucide-react'
 
 interface ProductCardProps {
   product: {
@@ -53,6 +53,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             {[...Array(5)].map((_, i) => (
               <StarIcon
                 key={i}
+                fill="currentColor"
                 className={`h-4 w-4 ${
                   i < Math.round(averageRating)
                     ? 'text-yellow-400'
