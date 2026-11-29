@@ -1,0 +1,9 @@
+name: soak-test
+on: pull_request
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Wait 35 minutes (auto-stop soak test; never merge this)
+        run: sleep 2100
