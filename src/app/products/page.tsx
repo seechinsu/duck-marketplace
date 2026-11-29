@@ -3,7 +3,7 @@ import { auth, currentUser } from '@clerk/nextjs/server'
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import Link from 'next/link'
 import { prisma } from '@/lib/db'
-import { Product, User, Review } from '@prisma/client'
+import { Product, User, Review } from '@/generated/prisma/client'
 import AuthStatus from '@/components/AuthStatus'
 
 export default async function ProductsPage({
