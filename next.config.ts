@@ -1,8 +1,10 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
-  images: {
-    domains: ['localhost', 'images.unsplash.com'],
-  },
-}
+import type { NextConfig } from 'next';
+import './src/env';
 
-module.exports = nextConfig 
+const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }],
+  },
+};
+
+export default nextConfig;
