@@ -5,7 +5,7 @@
 Modernization plan and findings: docs/modernization-audit.md
 
 ## OVERVIEW
-Early-stage duck marketplace: Next.js 15 + React 19 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
+Early-stage duck marketplace: Next.js 15 + React 19 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind 4 + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
 
 ## STRUCTURE
 ```
@@ -30,7 +30,7 @@ duck-marketplace/
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, return `NextResponse.json(..., { status })` |
 | Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline |
 | Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
-| UI primitives | `src/components/ui/` | add via `bunx shadcn@latest add <name>` (new-york style) |
+| UI primitives | `src/components/ui/` | Tailwind 4 / React 19 shadcn primitives; CSS-first theme in `src/app/globals.css`; add via `bunx shadcn@latest add <name>` (new-york style) |
 | Seed data | `prisma/seed.ts` | own PrismaClient (fine: runs outside Next) |
 | Env vars | `src/env.ts` | validated with zod; import `{ env }` from '@/env' in server code. Template: `env.example`; Compose reads host `.env.local`, injects at runtime |
 

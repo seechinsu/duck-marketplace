@@ -4,14 +4,14 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 ## 🚀 Features
 
-- **Modern Tech Stack**: Next.js 15 and React 19 with App Router, TypeScript, and Tailwind CSS
+- **Modern Tech Stack**: Next.js 15 and React 19 with App Router, TypeScript, and Tailwind CSS 4
 - **Database**: PostgreSQL with Prisma ORM for type-safe database operations
 - **Authentication**: Clerk authentication system with social login support
 - **User Roles**: Admin, Seller, and User roles with different permissions
 - **Product Management**: Full CRUD operations for products with categories
 - **Shopping Cart**: Add/remove items and manage quantities
 - **Reviews & Ratings**: Product review system with star ratings
-- **Responsive Design**: Mobile-first design with Tailwind CSS
+- **Responsive Design**: Mobile-first design with Tailwind CSS 4
 - **Docker Support**: Complete Docker setup for easy deployment
 - **UI Components**: Shadcn UI components for consistent design
 - **GraphQL API**: GraphQL Yoga server for flexible data queries
@@ -20,7 +20,7 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS, Heroicons, Lucide React
+- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS 4, Lucide React
 - **Backend**: Next.js API Routes, Prisma ORM, GraphQL Yoga
 - **Database**: PostgreSQL 15
 - **Authentication**: Clerk with social login and multi-factor authentication
@@ -321,7 +321,6 @@ duck-marketplace/
 ├── docker-compose.yml    # Docker services
 ├── Dockerfile           # Application container
 ├── eslint.config.js     # ESLint configuration
-├── tailwind.config.ts   # Tailwind CSS configuration
 ├── components.json      # Shadcn UI configuration
 └── package.json         # Dependencies and scripts
 ```
