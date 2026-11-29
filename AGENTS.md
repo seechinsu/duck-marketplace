@@ -26,7 +26,7 @@ duck-marketplace/
 | Task | Location | Notes |
 |------|----------|-------|
 | DB access | `src/lib/db.ts` | import `{ prisma }` from `@/lib/db`; never `new PrismaClient()` in app code. Client is generated into `src/generated/prisma` (gitignored; run `bun run db:generate`); types import from `@/generated/prisma/client`. Seed is configured in `prisma.config.ts` |
-| Data model | `prisma/schema.prisma` | 8 models; all FKs `onDelete: Cascade`; tables mapped plural (`@@map`) |
+| Data model | `prisma/schema.prisma` | 8 models; soft delete (`deletedAt`) on User/Product; history FKs Restrict; owned leaf rows Cascade; tables mapped plural (`@@map`) |
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, return `NextResponse.json(..., { status })` |
 | Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline |
 | Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
@@ -64,6 +64,7 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 - Do not instantiate `PrismaClient` inside `src/` - use the singleton.
 - Do not trust `POST /api/products` as a pattern: unauthenticated, hard-coded `sellerId = 'temp-seller-id'` (FK will fail). TODO at line 89.
 - Do not treat Prisma `User.password` / seed passwords as the auth source - identity is Clerk; no Clerk<->Prisma user sync exists.
+- Do not hard-delete User or Product rows - set `deletedAt`; Restrict FKs will block deletes that would erase order history.
 - Never merge branch `soak-test-ci` - its workflow just sleeps 35 min.
 
 ## COMMANDS
@@ -83,7 +84,7 @@ No test command until S7.
 - **Tests:** Jest removed in S0; the runner arrives in S7.
 - **Lint:** unchanged-broken until S2. `eslint.config.js` extends `airbnb-typescript`, `plugin:prettier/recommended` and uses `@typescript-eslint/*` - none installed. File also uses legacy eslintrc shape under the flat-config filename.
 - **CI:** now runs bun install, prisma generate, typecheck and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
-- **Migrations:** committed; baseline is `prisma/migrations/0_init`. Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx prisma migrate resolve --applied 0_init` once.
+- **Migrations:** committed; baseline is `prisma/migrations/0_init`; the second, `*_data_integrity`, adds soft delete, Restrict FKs, indexes, `OrderItem.productName` and CHECK constraints (CHECKs exist only in SQL; `migrate diff` ignores them). Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx prisma migrate resolve --applied 0_init` once.
 - **Dead links:** `/product/[slug]` and `/category/[slug]` are linked from pages but have no routes.
 - **Docker:** `node:26-slim` dev image with Bun installs (runs `bun run dev`); production image in S8.
 - `next.config.js` image hosts: `localhost`, `images.unsplash.com` only.
