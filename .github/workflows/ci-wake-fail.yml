@@ -1,0 +1,9 @@
+name: ci-wake-fail
+on: pull_request
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fail after 2 minutes (cmddeck CI wake-up test; never merge this)
+        run: sleep 120; echo "::error::failing on purpose"; exit 1
