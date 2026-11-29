@@ -4,7 +4,7 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 ## 🚀 Features
 
-- **Modern Tech Stack**: Next.js 14 with App Router, TypeScript, and Tailwind CSS
+- **Modern Tech Stack**: Next.js 15 and React 19 with App Router, TypeScript, and Tailwind CSS
 - **Database**: PostgreSQL with Prisma ORM for type-safe database operations
 - **Authentication**: Clerk authentication system with social login support
 - **User Roles**: Admin, Seller, and User roles with different permissions
@@ -20,7 +20,7 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: Next.js 14, TypeScript, Tailwind CSS, Heroicons, Lucide React
+- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS, Heroicons, Lucide React
 - **Backend**: Next.js API Routes, Prisma ORM, GraphQL Yoga
 - **Database**: PostgreSQL 15
 - **Authentication**: Clerk with social login and multi-factor authentication
@@ -108,6 +108,8 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
    bun run db:migrate
    bun run db:seed
    ```
+
+   Prisma 7 generates the client into `src/generated/prisma` (gitignored), so run `db:generate` after every install and schema change. The seed is configured in `prisma.config.ts`, and `db:migrate` does not seed or generate automatically.
 
    `db:migrate` applies the committed baseline migration `0_init`. Databases previously created with `db push` must be baselined once with `bunx prisma migrate resolve --applied 0_init`.
 
@@ -315,6 +317,7 @@ duck-marketplace/
 ├── prisma/
 │   ├── schema.prisma      # Database schema
 │   └── seed.ts           # Database seed script
+├── prisma.config.ts      # Prisma CLI config (schema, migrations, seed, DATABASE_URL)
 ├── docker-compose.yml    # Docker services
 ├── Dockerfile           # Application container
 ├── eslint.config.js     # ESLint configuration
@@ -349,36 +352,34 @@ duck-marketplace/
 
 ## 🔧 Environment Variables
 
-Create a `.env.local` file with the following variables:
+Create a `.env.local` file with the following variables (validated by `src/env.ts`):
 
 ```env
-# Database
+# --- Required ---
 DATABASE_URL="postgresql://duck_user:duck_password@localhost:5432/duck_marketplace?connect_timeout=300"
-
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_your-clerk-publishable-key"
 CLERK_SECRET_KEY="sk_test_your-clerk-secret-key"
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_your-clerk-publishable-key"
+
+# --- Optional ---
+# development | test | production (default: development)
+NODE_ENV="development"
+
+# Clerk routing
 NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in"
 NEXT_PUBLIC_CLERK_SIGN_UP_URL="/sign-up"
 NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL="/"
 NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL="/"
 
-# Next.js
-NEXTAUTH_URL="http://localhost:3000"
-NEXTAUTH_SECRET="your-nextauth-secret-key"
-
-# Application
-NODE_ENV="development"
-
-# SendGrid
+# SendGrid (sendEmail throws if the key or sender is missing)
 SENDGRID_API_KEY="your-sendgrid-api-key"
 SENDGRID_FROM_EMAIL="noreply@duck.com"
 
-# AWS S3
-AWS_ACCESS_KEY_ID="your-aws-access-key-id"
-AWS_SECRET_ACCESS_KEY="your-aws-secret-access-key"
+# AWS S3 (region defaults to us-east-1).
+# On ECS leave AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY unset: the task role is used.
 AWS_REGION="us-east-1"
 AWS_S3_BUCKET="your-s3-bucket-name"
+AWS_ACCESS_KEY_ID="your-aws-access-key-id"
+AWS_SECRET_ACCESS_KEY="your-aws-secret-access-key"
 ```
 
 ### Docker Environment Variables

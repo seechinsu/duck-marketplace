@@ -1,17 +1,17 @@
 import { createYoga } from 'graphql-yoga';
+import { useDisableIntrospection } from '@graphql-yoga/plugin-disable-introspection';
 import { schema } from '@/graphql/schema';
-import type { NextRequest } from 'next/server';
 
-const yoga = createYoga({
+const isProduction = process.env.NODE_ENV === 'production';
+
+const { handleRequest } = createYoga({
   schema,
   graphqlEndpoint: '/api/graphql',
-  fetchAPI: { Request, Response },
+  graphiql: !isProduction,
+  plugins: isProduction ? [useDisableIntrospection()] : [],
 });
 
-export async function GET(request: NextRequest) {
-  return yoga(request);
-}
+// Next 15 type-checks route handler signatures; Yoga's own (request, serverContext) signature fails it.
+const handler = (request: Request) => handleRequest(request, {});
 
-export async function POST(request: NextRequest) {
-  return yoga(request);
-} 
+export { handler as GET, handler as POST, handler as OPTIONS };
