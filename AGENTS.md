@@ -5,7 +5,7 @@
 Modernization plan and findings: docs/modernization-audit.md
 
 ## OVERVIEW
-Early-stage duck marketplace: Next.js 16 + React 19 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
+Early-stage duck marketplace: Next.js 16 + React 19 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind 4 + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
 
 ## STRUCTURE
 ```
@@ -30,7 +30,7 @@ duck-marketplace/
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, return `NextResponse.json(..., { status })` |
 | Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline |
 | Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
-| UI primitives | `src/components/ui/` | add via `bunx shadcn@latest add <name>` (new-york style) |
+| UI primitives | `src/components/ui/` | Tailwind 4 / React 19 shadcn primitives; CSS-first theme in `src/app/globals.css`; add via `bunx shadcn@latest add <name>` (new-york style) |
 | Seed data | `prisma/seed.ts` | own PrismaClient (fine: runs outside Next) |
 | Env vars | `src/env.ts` | validated with zod; import `{ env }` from '@/env' in server code. Template: `env.example`; Compose reads host `.env.local`, injects at runtime |
 
@@ -83,7 +83,7 @@ No test command until S7.
 
 ## NOTES
 - **Tests:** Jest removed in S0; the runner arrives in S7.
-- **Lint:** ESLint 10 flat config in `eslint.config.mjs`: `eslint-config-next/core-web-vitals` + `/typescript` + `eslint-config-prettier/flat`, `globalIgnores` for `.next`, `out`, `build`, `next-env.d.ts`, `src/generated`. `next lint` no longer exists; run `eslint .`. Warnings (unused vars) remain; errors fail CI. `tailwind.config.ts` has a temporary file-scoped `no-require-imports` override until S5.
+- **Lint:** ESLint 10 flat config in `eslint.config.mjs`: `eslint-config-next/core-web-vitals` + `/typescript` + `eslint-config-prettier/flat`, `globalIgnores` for `.next`, `out`, `build`, `next-env.d.ts`, `src/generated`. `next lint` no longer exists; run `eslint .`. Warnings (unused vars) remain; errors fail CI.
 - **Env at build:** `next.config.ts` imports `src/env.ts`, so `next build` and `next typegen` (typecheck) fail without `DATABASE_URL`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. CI sets placeholders at job level; `SKIP_ENV_VALIDATION=1` bypasses.
 - **CI:** now runs bun install, prisma generate, typecheck and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
 - **Migrations:** committed; baseline is `prisma/migrations/0_init`. Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx prisma migrate resolve --applied 0_init` once.
