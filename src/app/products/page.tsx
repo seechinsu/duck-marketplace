@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { auth, currentUser } from '@clerk/nextjs/server'
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline'
+import { Search as MagnifyingGlassIcon } from 'lucide-react'
 import Link from 'next/link'
 import { prisma } from '@/lib/db'
 import { Product, User, Review } from '@/generated/prisma/client'
@@ -31,7 +31,7 @@ export default async function ProductsPage({
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header className="bg-white shadow-xs border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
@@ -54,7 +54,7 @@ export default async function ProductsPage({
       </header>
 
       {/* Page Header */}
-      <div className="bg-white shadow-sm border-b">
+      <div className="bg-white shadow-xs border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-4">Buy & Sell</h1>
           
@@ -64,7 +64,7 @@ export default async function ProductsPage({
               <input
                 type="text"
                 placeholder="Search products..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500"
                 defaultValue={params.search || ''}
               />
               <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />

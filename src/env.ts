@@ -1,4 +1,3 @@
-// Not yet imported from next.config: build-time validation is hooked up in S2 (next.config.ts).
 import { createEnv } from '@t3-oss/env-nextjs';
 import * as z from 'zod';
 
