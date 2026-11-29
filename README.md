@@ -17,7 +17,6 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 - **GraphQL API**: GraphQL Yoga server for flexible data queries
 - **Email Integration**: SendGrid for transactional emails
 - **File Storage**: AWS S3 integration for product images
-- **Testing**: Jest setup for unit and integration testing
 
 ## 🛠️ Tech Stack
 
@@ -27,17 +26,16 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 - **Authentication**: Clerk with social login and multi-factor authentication
 - **Deployment**: Docker & Docker Compose
 - **Form Handling**: React Hook Form with Zod validation
-- **Package Manager**: pnpm for fast, disk-efficient dependency management
+- **Package Manager**: Bun
 - **UI Library**: Shadcn UI with Radix UI primitives
 - **Email**: SendGrid for transactional emails
 - **File Storage**: AWS S3 for image uploads
-- **Testing**: Jest with TypeScript support
 - **Code Quality**: ESLint (Airbnb config), Prettier
 
 ## 📋 Prerequisites
 
-- Node.js 18+ 
-- pnpm (install with `npm install -g pnpm`)
+- Bun 1.4.5 (https://bun.sh)
+- Node.js 26 (fallback runtime)
 - Docker and Docker Compose
 - Git
 - Clerk account (for authentication)
@@ -68,13 +66,13 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 4. **Run database migrations and seed data**
    ```bash
    # Generate Prisma client
-   docker-compose exec app pnpm prisma generate
+   docker-compose exec app bunx prisma generate
    
-   # Push database schema
-   docker-compose exec app pnpm prisma db push
+   # Apply database migrations
+   docker-compose exec app bunx prisma migrate deploy
    
    # Seed the database
-   docker-compose exec app pnpm run db:seed
+   docker-compose exec app bun run db:seed
    ```
 
 5. **Access the application**
@@ -90,7 +88,7 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 2. **Install dependencies**
    ```bash
-   pnpm install
+   bun install
    ```
 
 3. **Set up environment variables**
@@ -106,14 +104,16 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 5. **Set up the database**
    ```bash
-   pnpm run db:generate
-   pnpm run db:push
-   pnpm run db:seed
+   bun run db:generate
+   bun run db:migrate
+   bun run db:seed
    ```
+
+   `db:migrate` applies the committed baseline migration `0_init`. Databases previously created with `db push` must be baselined once with `bunx prisma migrate resolve --applied 0_init`.
 
 6. **Start the development server**
    ```bash
-   pnpm run dev
+   bun run dev
    ```
 
 7. **Access the application**
@@ -157,10 +157,10 @@ To add more Shadcn UI components:
 
 ```bash
 # Add a single component
-pnpm dlx shadcn@latest add <component-name>
+bunx shadcn@latest add <component-name>
 
 # Add multiple components
-pnpm dlx shadcn@latest add button card input dialog
+bunx shadcn@latest add button card input dialog
 ```
 
 ### Available Components
@@ -303,11 +303,9 @@ duck-marketplace/
 │   ├── components/         # Reusable components
 │   │   ├── ui/            # Shadcn UI components
 │   │   ├── AuthStatus.tsx # Authentication status
-│   │   ├── ProductCard.tsx # Product display component
-│   │   └── StyleTest.tsx  # Styling test component
+│   │   └── ProductCard.tsx # Product display component
 │   ├── graphql/           # GraphQL schema and resolvers
 │   ├── lib/               # Utility functions
-│   │   ├── clerk.ts       # Clerk configuration
 │   │   ├── db.ts          # Database utilities
 │   │   ├── s3.ts          # AWS S3 utilities
 │   │   ├── sendgrid.ts    # SendGrid email utilities
@@ -319,7 +317,6 @@ duck-marketplace/
 │   └── seed.ts           # Database seed script
 ├── docker-compose.yml    # Docker services
 ├── Dockerfile           # Application container
-├── jest.config.js       # Jest configuration
 ├── eslint.config.js     # ESLint configuration
 ├── tailwind.config.ts   # Tailwind CSS configuration
 ├── components.json      # Shadcn UI configuration
@@ -328,27 +325,27 @@ duck-marketplace/
 
 ## 🚀 Available Scripts
 
-- `pnpm run dev` - Start development server
-- `pnpm run build` - Build for production
-- `pnpm run start` - Start production server
-- `pnpm run lint` - Run ESLint
-- `pnpm run format` - Format code with Prettier
-- `pnpm run test` - Run Jest tests
-- `pnpm run test:watch` - Run tests in watch mode
-- `pnpm run db:generate` - Generate Prisma client
-- `pnpm run db:push` - Push schema to database
-- `pnpm run db:migrate` - Run database migrations
-- `pnpm run db:studio` - Open Prisma Studio
-- `pnpm run db:seed` - Seed database with sample data
+- `bun run dev` - Start development server
+- `bun run build` - Build for production
+- `bun run start` - Start production server
+- `bun run lint` - Run ESLint
+- `bun run typecheck` - Type-check with tsc
+- `bun run format` - Format code with Prettier
+- `bun run db:generate` - Generate Prisma client
+- `bun run db:push` - Push schema to database
+- `bun run db:migrate` - Run database migrations (dev)
+- `bun run db:migrate:deploy` - Apply committed migrations
+- `bun run db:studio` - Open Prisma Studio
+- `bun run db:seed` - Seed database with sample data (runs via Bun)
 
 ## 🐳 Docker Commands
 
 - `docker-compose up --build -d` - Build and start all services
 - `docker-compose down` - Stop all services
 - `docker-compose logs -f app` - View application logs
-- `docker-compose exec app pnpm run db:seed` - Seed database
-- `docker-compose exec app pnpm prisma generate` - Generate Prisma client
-- `docker-compose exec app pnpm prisma db push` - Push database schema
+- `docker-compose exec app bun run db:seed` - Seed database
+- `docker-compose exec app bunx prisma generate` - Generate Prisma client
+- `docker-compose exec app bunx prisma migrate deploy` - Apply database migrations
 
 ## 🔧 Environment Variables
 
@@ -434,14 +431,10 @@ The `.dockerignore` file excludes `.env.local` from being copied into the Docker
 - Modern, accessible React UI components from [shadcn/ui](https://ui.shadcn.com/)
 - Use and customize components in your app
 
-### Jest
-- Unit and integration testing with [Jest](https://jestjs.io/)
-- Run tests with `pnpm test` or `pnpm run test:watch`
-
 ### ESLint (Airbnb Style) & Prettier
 - Code linting with [ESLint](https://eslint.org/) using [Airbnb style guide](https://github.com/airbnb/javascript)
 - Code formatting with [Prettier](https://prettier.io/)
-- Run `pnpm run lint` for linting and `pnpm run format` for formatting
+- Run `bun run lint` for linting and `bun run format` for formatting
 
 ## 🤝 Contributing
 
@@ -449,7 +442,7 @@ The `.dockerignore` file excludes `.env.local` from being copied into the Docker
 2. Create a feature branch
 3. Make your changes
 4. Add tests if applicable
-5. Run linting and formatting: `pnpm run lint && pnpm run format`
+5. Run linting and formatting: `bun run lint && bun run format`
 6. Submit a pull request
 
 ## 📝 License

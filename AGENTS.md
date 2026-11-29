@@ -1,24 +1,23 @@
 # PROJECT KNOWLEDGE BASE
 
-**Generated:** 2026-11-29
-**Commit:** 5b7616e
-**Branch:** master
+**Updated:** 2026-11-29 (step S0)
+
+Modernization plan and findings: docs/modernization-audit.md
 
 ## OVERVIEW
-Early-stage duck marketplace: Next.js 14 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind + shadcn/ui. ~1.9k LOC; much is scaffolding (unused helpers, demo pages, stub CI).
+Early-stage duck marketplace: Next.js 14 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
 
 ## STRUCTURE
 ```
 duck-marketplace/
 ├── src/
 │   ├── app/            # App Router; api/ = route handlers (products, protected, graphql)
-│   │   └── {test,simple-test,styling-test}/  # Tailwind demo pages, publicly routable
 │   ├── components/     # app components; ui/ = shadcn primitives (button, card, input)
-│   ├── lib/            # db (Prisma singleton), clerk, s3, sendgrid, utils (cn)
+│   ├── lib/            # db (Prisma singleton), s3, sendgrid, utils (cn)
 │   ├── graphql/        # Yoga schema (only Query.hello, no DB access)
 │   ├── types/          # hand-written domain interfaces, NOT generated from Prisma
 │   └── middleware.ts   # clerkMiddleware(), matcher includes /api
-├── prisma/             # schema.prisma + seed.ts (no migrations dir; gitignored)
+├── prisma/             # schema.prisma + seed.ts + migrations/ (committed)
 ├── .cmddeck/           # CI/merger test tooling markers (see NOTES)
 └── .github/workflows/pr-checks.yml
 ```
@@ -29,9 +28,9 @@ duck-marketplace/
 | DB access | `src/lib/db.ts` | import `{ prisma }` from `@/lib/db`; never `new PrismaClient()` in app code |
 | Data model | `prisma/schema.prisma` | 8 models; all FKs `onDelete: Cascade`; tables mapped plural (`@@map`) |
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, return `NextResponse.json(..., { status })` |
-| Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline; `src/lib/clerk.ts` helpers exist but are unused |
+| Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline |
 | Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
-| UI primitives | `src/components/ui/` | add via `pnpm dlx shadcn@latest add <name>` (new-york style) |
+| UI primitives | `src/components/ui/` | add via `bunx shadcn@latest add <name>` (new-york style) |
 | Seed data | `prisma/seed.ts` | own PrismaClient (fine: runs outside Next) |
 | Env vars | `env.example`, `docker-compose.yml` | Compose reads host `.env.local`, injects at runtime |
 
@@ -49,18 +48,19 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 | `RootLayout` | layout | `src/app/layout.tsx` | - | `ClerkProvider`, Inter font, globals.css |
 | `ProductsPage` | server page | `src/app/products/page.tsx` | - | `prisma.product.findMany` directly in RSC |
 | `ProductCard` | component | `src/components/ProductCard.tsx` | 0 | unused; products page inlines its own card |
-| `requireAuth`, `uploadToS3`, `sendEmail` | fn | `src/lib/{clerk,s3,sendgrid}.ts` | 0 | unused integration helpers |
+| `uploadToS3`, `sendEmail` | fn | `src/lib/{s3,sendgrid}.ts` | 0 | unused integration helpers |
 
 ## CONVENTIONS
 - Server Components by default; add `'use client'` only for hooks/interactivity.
-- Aliases: `@/*` -> `src/*` (plus `@/components`, `@/lib`, `@/types`). Jest has no alias mapping.
+- Aliases: `@/*` -> `src/*` (plus `@/components`, `@/lib`, `@/types`).
 - Prettier: single quotes, semicolons, width 100, trailing commas `all`. Existing files are inconsistent (some double quotes / no semis); match Prettier for new code, don't mass-reformat unrelated files.
 - Validation is manual truthiness checks; `zod` + `react-hook-form` are installed but unused despite README.
 - Errors in routes: `try/catch` -> `console.error` -> generic 500 JSON. No shared error helper.
+- Branches: agents may only create `agent/*` branches (repository ruleset); one PR per step, as in docs/modernization-audit.md.
 - Money fields are Prisma `Decimal` (`Product.price`, `Order.total`, `OrderItem.price`) - convert before JSON/arithmetic.
 
 ## ANTI-PATTERNS (THIS PROJECT)
-- Do not run `pnpm format` (`prettier --write .`) as a side effect - it rewrites the whole repo.
+- Do not run `bun run format` (`prettier --write .`) as a side effect - it rewrites the whole repo.
 - Do not instantiate `PrismaClient` inside `src/` - use the singleton.
 - Do not trust `POST /api/products` as a pattern: unauthenticated, hard-coded `sellerId = 'temp-seller-id'` (FK will fail). TODO at line 89.
 - Do not treat Prisma `User.password` / seed passwords as the auth source - identity is Clerk; no Clerk<->Prisma user sync exists.
@@ -68,22 +68,23 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 
 ## COMMANDS
 ```bash
-pnpm install
-docker-compose up -d postgres      # local DB on :5432 (duck_user/duck_password, db duck_marketplace)
-pnpm db:generate && pnpm db:push   # schema sync (setup uses push, not migrate)
-pnpm db:seed                       # tsx prisma/seed.ts
-pnpm dev                           # :3000
-pnpm build
-pnpm lint                          # currently broken - see NOTES
-pnpm test                          # currently broken - see NOTES
+bun install
+docker-compose up -d postgres                 # local DB on :5432 (duck_user/duck_password, db duck_marketplace)
+bun run db:generate && bun run db:migrate     # schema sync via committed migrations
+bun run db:seed                               # bun prisma/seed.ts
+bun run dev                                   # :3000
+bun run build
+bun run typecheck
+bun run lint                                  # currently broken - see NOTES
 ```
+No test command until S7.
 
 ## NOTES
-- **Tests:** none exist. `ts-jest` preset is not installed (absent from package.json and lockfile), and Jest config is duplicated in `package.json` and `jest.config.js` (Jest refuses multiple configs). Fix both before adding tests.
-- **Lint:** `eslint.config.js` extends `airbnb-typescript`, `plugin:prettier/recommended` and uses `@typescript-eslint/*` - none installed. File also uses legacy eslintrc shape under the flat-config filename.
-- **CI:** `pr-checks.yml` job `test` (required status check) only checks for `.cmddeck/ci-fail` then `echo "no tests yet"`. No Node setup/install/build. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
-- **Migrations:** `/prisma/migrations/` is gitignored, so `pnpm db:migrate` output is never committed.
+- **Tests:** Jest removed in S0; the runner arrives in S7.
+- **Lint:** unchanged-broken until S2. `eslint.config.js` extends `airbnb-typescript`, `plugin:prettier/recommended` and uses `@typescript-eslint/*` - none installed. File also uses legacy eslintrc shape under the flat-config filename.
+- **CI:** now runs bun install, prisma generate, typecheck and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
+- **Migrations:** committed; baseline is `prisma/migrations/0_init`. Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx prisma migrate resolve --applied 0_init` once.
 - **Dead links:** `/product/[slug]` and `/category/[slug]` are linked from pages but have no routes.
-- Docker image runs `pnpm run dev` (not `next start`), Node 18, unpinned pnpm.
+- **Docker:** `node:26-slim` dev image with Bun installs (runs `bun run dev`); production image in S8.
 - `next.config.js` image hosts: `localhost`, `images.unsplash.com` only.
 - `NEXTAUTH_*`, `JWT_SECRET` appear in env/compose but nothing reads them.
