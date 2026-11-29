@@ -17,6 +17,7 @@ export default async function ProductsPage({
   
   // Fetch products from the database
   const products = await prisma.product.findMany({
+    where: { deletedAt: null },
     include: {
       seller: true,
       reviews: true,

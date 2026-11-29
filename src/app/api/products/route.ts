@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
 
     const where: any = {
       isActive: true,
+      deletedAt: null,
     }
 
     if (category) {
