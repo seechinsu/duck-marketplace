@@ -1,7 +1,7 @@
 import { auth, currentUser } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ShoppingBagIcon } from '@heroicons/react/24/outline'
+import { ShoppingBag as ShoppingBagIcon } from 'lucide-react'
 
 export default async function DashboardPage() {
   const { userId } = await auth()
@@ -14,7 +14,7 @@ export default async function DashboardPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b">
+      <header className="bg-white shadow-xs border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
@@ -30,7 +30,7 @@ export default async function DashboardPage() {
               </Link>
               <Link
                 href="/products"
-                className="flex items-center p-4 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow"
+                className="flex items-center p-4 bg-white rounded-lg shadow-xs hover:shadow-md transition-shadow"
               >
                 <div className="p-2 bg-primary-100 rounded-lg">
                   <ShoppingBagIcon className="h-6 w-6 text-primary-600" />
@@ -47,7 +47,7 @@ export default async function DashboardPage() {
 
       {/* Dashboard Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-white shadow rounded-lg">
+        <div className="bg-white shadow-sm rounded-lg">
           <div className="px-4 py-5 sm:p-6">
             <h2 className="text-lg font-medium text-gray-900 mb-4">Welcome to your Dashboard</h2>
             
@@ -81,7 +81,7 @@ export default async function DashboardPage() {
                 <div className="space-y-3">
                   <Link
                     href="/products"
-                    className="flex items-center p-4 bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow"
+                    className="flex items-center p-4 bg-white rounded-lg shadow-xs hover:shadow-md transition-shadow"
                   >
                     <div className="p-2 bg-primary-100 rounded-lg">
                       <ShoppingBagIcon className="h-6 w-6 text-primary-600" />

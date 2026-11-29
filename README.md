@@ -4,14 +4,14 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 ## 🚀 Features
 
-- **Modern Tech Stack**: Next.js 15 and React 19 with App Router, TypeScript, and Tailwind CSS
+- **Modern Tech Stack**: Next.js 16 and React 19 with App Router, TypeScript, and Tailwind CSS 4
 - **Database**: PostgreSQL with Prisma ORM for type-safe database operations
 - **Authentication**: Clerk authentication system with social login support
 - **User Roles**: Admin, Seller, and User roles with different permissions
 - **Product Management**: Full CRUD operations for products with categories
 - **Shopping Cart**: Add/remove items and manage quantities
 - **Reviews & Ratings**: Product review system with star ratings
-- **Responsive Design**: Mobile-first design with Tailwind CSS
+- **Responsive Design**: Mobile-first design with Tailwind CSS 4
 - **Docker Support**: Complete Docker setup for easy deployment
 - **UI Components**: Shadcn UI components for consistent design
 - **GraphQL API**: GraphQL Yoga server for flexible data queries
@@ -20,7 +20,7 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: Next.js 15, React 19, TypeScript, Tailwind CSS, Heroicons, Lucide React
+- **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS 4, Lucide React
 - **Backend**: Next.js API Routes, Prisma ORM, GraphQL Yoga
 - **Database**: PostgreSQL 15
 - **Authentication**: Clerk with social login and multi-factor authentication
@@ -30,7 +30,7 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 - **UI Library**: Shadcn UI with Radix UI primitives
 - **Email**: SendGrid for transactional emails
 - **File Storage**: AWS S3 for image uploads
-- **Code Quality**: ESLint (Airbnb config), Prettier
+- **Code Quality**: ESLint 10 (eslint-config-next + typescript + Prettier compat), Prettier
 
 ## 📋 Prerequisites
 
@@ -312,7 +312,7 @@ duck-marketplace/
 │   │   ├── s3.ts          # AWS S3 utilities
 │   │   ├── sendgrid.ts    # SendGrid email utilities
 │   │   └── utils.ts       # General utilities
-│   ├── middleware.ts      # Next.js middleware
+│   ├── proxy.ts           # Next.js proxy (Clerk middleware)
 │   └── types/             # TypeScript type definitions
 ├── prisma/
 │   ├── schema.prisma      # Database schema
@@ -320,8 +320,8 @@ duck-marketplace/
 ├── prisma.config.ts      # Prisma CLI config (schema, migrations, seed, DATABASE_URL)
 ├── docker-compose.yml    # Docker services
 ├── Dockerfile           # Application container
-├── eslint.config.js     # ESLint configuration
-├── tailwind.config.ts   # Tailwind CSS configuration
+├── eslint.config.mjs    # ESLint flat configuration
+├── prettier.config.mjs  # Prettier configuration
 ├── components.json      # Shadcn UI configuration
 └── package.json         # Dependencies and scripts
 ```
@@ -332,10 +332,12 @@ duck-marketplace/
 - `bun run build` - Build for production
 - `bun run start` - Start production server
 - `bun run lint` - Run ESLint
-- `bun run typecheck` - Type-check with tsc
+- `bun run lint:fix` - Run ESLint with auto-fix
+- `bun run typecheck` - Generate Next route types and type-check with tsc
 - `bun run test` - Run unit tests once (Vitest on Bun)
 - `bun run test:watch` - Run Vitest in watch mode
 - `bun run format` - Format code with Prettier
+- `bun run format:check` - Check formatting with Prettier
 - `bun run db:generate` - Generate Prisma client
 - `bun run db:push` - Push schema to database
 - `bun run db:migrate` - Run database migrations (dev)
@@ -434,8 +436,8 @@ The `.dockerignore` file excludes `.env.local` from being copied into the Docker
 - Modern, accessible React UI components from [shadcn/ui](https://ui.shadcn.com/)
 - Use and customize components in your app
 
-### ESLint (Airbnb Style) & Prettier
-- Code linting with [ESLint](https://eslint.org/) using [Airbnb style guide](https://github.com/airbnb/javascript)
+### ESLint & Prettier
+- Code linting with [ESLint](https://eslint.org/) 10 (flat config) using `eslint-config-next` (core-web-vitals + typescript) and `eslint-config-prettier`
 - Code formatting with [Prettier](https://prettier.io/)
 - Run `bun run lint` for linting and `bun run format` for formatting
 

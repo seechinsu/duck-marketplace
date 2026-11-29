@@ -1,0 +1,4 @@
+bun.lock
+src/generated
+.next
+prisma/migrations

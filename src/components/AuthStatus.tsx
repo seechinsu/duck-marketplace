@@ -11,7 +11,7 @@ export default function AuthStatus() {
   if (!isLoaded) {
     return (
       <div className="flex items-center space-x-4">
-        <div className="animate-pulse bg-gray-200 h-8 w-20 rounded"></div>
+        <div className="animate-pulse bg-gray-200 h-8 w-20 rounded-sm"></div>
       </div>
     )
   }
