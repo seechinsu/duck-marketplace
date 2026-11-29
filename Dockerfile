@@ -1,25 +1,22 @@
-# Official Node.js 18 image
-FROM node:18-bullseye AS base
+# Development image (production ECS image arrives in step S8; see docs/modernization-audit.md).
+FROM node:26-slim
 
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
 
-# Set working directory
 WORKDIR /app
 
-# Install pnpm
-RUN npm install -g pnpm
+# Prisma 5 engines need OpenSSL; slim images do not ship it.
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 
-# Install dependencies
-COPY package.json pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile
+# Bun is the package manager (pinned to match package.json "packageManager").
+RUN npm install --global bun@1.4.5
 
-# Copy the rest of the application
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+
 COPY . .
+RUN bunx prisma generate
 
-# Generate Prisma client
-RUN pnpm prisma generate
-
-# Expose port and start the development server
 EXPOSE 3000
-CMD ["pnpm", "run", "dev"] 
+CMD ["bun", "run", "dev"]

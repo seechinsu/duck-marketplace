@@ -3,14 +3,15 @@ import { auth, currentUser } from '@clerk/nextjs/server'
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import Link from 'next/link'
 import { prisma } from '@/lib/db'
-import { Product, User, Review } from '@prisma/client'
+import { Product, User, Review } from '@/generated/prisma/client'
 import AuthStatus from '@/components/AuthStatus'
 
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: { [key: string]: string | undefined }
+  searchParams: Promise<{ [key: string]: string | undefined }>
 }) {
+  const params = await searchParams
   const { userId } = await auth()
   const user = await currentUser()
   
@@ -63,7 +64,7 @@ export default async function ProductsPage({
                 type="text"
                 placeholder="Search products..."
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
-                defaultValue={searchParams.search || ''}
+                defaultValue={params.search || ''}
               />
               <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
             </div>
@@ -163,7 +164,7 @@ export default async function ProductsPage({
                 <nav className="flex items-center space-x-2">
                   {page > 1 && (
                     <a
-                      href={`/products?page=${page - 1}${searchParams.search ? `&search=${searchParams.search}` : ''}${searchParams.category ? `&category=${searchParams.category}` : ''}`}
+                      href={`/products?page=${page - 1}${params.search ? `&search=${params.search}` : ''}${params.category ? `&category=${params.category}` : ''}`}
                       className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
                     >
                       Previous
@@ -173,7 +174,7 @@ export default async function ProductsPage({
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
                     <a
                       key={pageNum}
-                      href={`/products?page=${pageNum}${searchParams.search ? `&search=${searchParams.search}` : ''}${searchParams.category ? `&category=${searchParams.category}` : ''}`}
+                      href={`/products?page=${pageNum}${params.search ? `&search=${params.search}` : ''}${params.category ? `&category=${params.category}` : ''}`}
                       className={`px-3 py-2 text-sm font-medium rounded-md ${
                         pageNum === page
                           ? 'bg-primary-600 text-white'
@@ -186,7 +187,7 @@ export default async function ProductsPage({
                   
                   {page < totalPages && (
                     <a
-                      href={`/products?page=${page + 1}${searchParams.search ? `&search=${searchParams.search}` : ''}${searchParams.category ? `&category=${searchParams.category}` : ''}`}
+                      href={`/products?page=${page + 1}${params.search ? `&search=${params.search}` : ''}${params.category ? `&category=${params.category}` : ''}`}
                       className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
                     >
                       Next

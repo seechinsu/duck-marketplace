@@ -36,8 +36,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Prisma
-/prisma/migrations/
+# generated Prisma client (bun run db:generate)
+/src/generated/
 
 # IDE
 .vscode/
