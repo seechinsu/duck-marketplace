@@ -26,7 +26,7 @@ duck-marketplace/
 | Task | Location | Notes |
 |------|----------|-------|
 | DB access | `src/lib/db.ts` | import `{ prisma }` from `@/lib/db`; never `new PrismaClient()` in app code. Client is generated into `src/generated/prisma` (gitignored; run `bun run db:generate`); types import from `@/generated/prisma/client`. Seed is configured in `prisma.config.ts` |
-| Data model | `prisma/schema.prisma` | 8 models; all FKs `onDelete: Cascade`; tables mapped plural (`@@map`) |
+| Data model | `prisma/schema.prisma` | 8 models; soft delete (`deletedAt`) on User/Product; history FKs Restrict; owned leaf rows Cascade; tables mapped plural (`@@map`) |
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, return `NextResponse.json(..., { status })` |
 | Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline |
 | Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
@@ -53,17 +53,18 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 ## CONVENTIONS
 - Server Components by default; add `'use client'` only for hooks/interactivity.
 - Aliases: `@/*` -> `src/*` (the only alias).
-- Prettier (config in `prettier.config.mjs`): single quotes, semicolons, width 100, trailing commas `all`. Existing files are inconsistent (some double quotes / no semis); match Prettier for new code, don't mass-reformat unrelated files.
+- Prettier (config in `prettier.config.mjs`): single quotes, semicolons, width 100, trailing commas `all`, Tailwind class sorting via `prettier-plugin-tailwindcss` (also inside `cn()`/`cva()`). The codebase is fully formatted and CI runs `format:check`; run `bun run format` before committing. Markdown is excluded in `.prettierignore`.
 - Validation is manual truthiness checks; `zod` + `react-hook-form` are installed but unused despite README.
 - Errors in routes: `try/catch` -> `console.error` -> generic 500 JSON. No shared error helper.
 - Branches: agents may only create `agent/*` branches (repository ruleset); one PR per step, as in docs/modernization-audit.md.
+- Stacked PRs: branch each layer from its parent layer's final commit and never merge layers into each other, so GitHub's auto-rebase replays cleanly after a lower layer merges. Agents cannot force-push, so a layer that needs restacking gets a new branch. GitHub only honors the owner's ruleset bypass for the lowest PR in a stack, so stacks are merged one layer at a time from the bottom.
 - Money fields are Prisma `Decimal` (`Product.price`, `Order.total`, `OrderItem.price`) - convert before JSON/arithmetic.
 
 ## ANTI-PATTERNS (THIS PROJECT)
-- Do not run `bun run format` (`prettier --write .`) as a side effect - it rewrites the whole repo.
 - Do not instantiate `PrismaClient` inside `src/` - use the singleton.
 - Do not trust `POST /api/products` as a pattern: unauthenticated, hard-coded `sellerId = 'temp-seller-id'` (FK will fail). TODO at line 89.
 - Do not treat Prisma `User.password` / seed passwords as the auth source - identity is Clerk; no Clerk<->Prisma user sync exists.
+- Do not hard-delete User or Product rows - set `deletedAt`; Restrict FKs will block deletes that would erase order history.
 - Never merge branch `soak-test-ci` - its workflow just sleeps 35 min.
 
 ## COMMANDS
@@ -77,16 +78,17 @@ bun run build
 bun run typecheck
 bun run lint                                  # eslint . (flat config)
 bun run lint:fix
-bun run format:check                          # prettier --check . (not in CI yet)
+bun run format                                # prettier --write . (code and config; *.md is ignored)
+bun run format:check                          # enforced in CI
+bun run test                                  # Vitest 5 on Bun (bun --bun vitest run); test:watch for watch mode
 ```
-No test command until S7.
 
 ## NOTES
-- **Tests:** Jest removed in S0; the runner arrives in S7.
+- **Tests:** Vitest 5 run on Bun (`bun --bun vitest run`); config in `vitest.config.mts`, setup in `vitest.setup.ts`. Tests live beside the code as `src/**/*.test.{ts,tsx}`; default environment is `node`, component tests opt into jsdom with `// @vitest-environment jsdom`. `server-only` is aliased centrally to `src/test/server-only-stub.ts` (the real package throws outside RSC) - do not `vi.mock` it per file. CI runs `bun run test` between Typecheck and Build.
 - **Lint:** ESLint 10 flat config in `eslint.config.mjs`: `eslint-config-next/core-web-vitals` + `/typescript` + `eslint-config-prettier/flat`, `globalIgnores` for `.next`, `out`, `build`, `next-env.d.ts`, `src/generated`. `next lint` no longer exists; run `eslint .`. Warnings (unused vars) remain; errors fail CI.
 - **Env at build:** `next.config.ts` imports `src/env.ts`, so `next build` and `next typegen` (typecheck) fail without `DATABASE_URL`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. CI sets placeholders at job level; `SKIP_ENV_VALIDATION=1` bypasses.
-- **CI:** now runs bun install, prisma generate, typecheck and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
-- **Migrations:** committed; baseline is `prisma/migrations/0_init`. Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx prisma migrate resolve --applied 0_init` once.
+- **CI:** runs bun install, prisma generate, lint, typecheck, test and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
+- **Migrations:** committed; baseline is `prisma/migrations/0_init`; the second, `*_data_integrity`, adds soft delete, Restrict FKs, indexes, `OrderItem.productName` and CHECK constraints (CHECKs exist only in SQL; `migrate diff` ignores them). Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx prisma migrate resolve --applied 0_init` once.
 - **Dead links:** `/product/[slug]` and `/category/[slug]` are linked from pages but have no routes.
 - **Docker:** `node:26-slim` dev image with Bun installs (runs `bun run dev`); production image in S8.
 - `next.config.js` image hosts: `localhost`, `images.unsplash.com` only.

@@ -1,18 +1,18 @@
-import { PrismaPg } from '@prisma/adapter-pg'
-import bcrypt from 'bcryptjs'
-import { PrismaClient } from '../src/generated/prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg';
+import bcrypt from 'bcryptjs';
+import { PrismaClient } from '../src/generated/prisma/client';
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
   connectionTimeoutMillis: 5_000,
-})
-const prisma = new PrismaClient({ adapter })
+});
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log('🌱 Starting database seed...')
+  console.log('🌱 Starting database seed...');
 
   // Create admin user
-  const adminPassword = await bcrypt.hash('admin123', 12)
+  const adminPassword = await bcrypt.hash('admin123', 12);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@duck.com' },
     update: {},
@@ -22,10 +22,10 @@ async function main() {
       password: adminPassword,
       role: 'ADMIN',
     },
-  })
+  });
 
   // Create seller user
-  const sellerPassword = await bcrypt.hash('seller123', 12)
+  const sellerPassword = await bcrypt.hash('seller123', 12);
   const seller = await prisma.user.upsert({
     where: { email: 'seller@duck.com' },
     update: {},
@@ -35,10 +35,10 @@ async function main() {
       password: sellerPassword,
       role: 'SELLER',
     },
-  })
+  });
 
   // Create regular user
-  const userPassword = await bcrypt.hash('user123', 12)
+  const userPassword = await bcrypt.hash('user123', 12);
   const user = await prisma.user.upsert({
     where: { email: 'user@duck.com' },
     update: {},
@@ -48,7 +48,7 @@ async function main() {
       password: userPassword,
       role: 'USER',
     },
-  })
+  });
 
   // Create categories
   const categories = await Promise.all([
@@ -92,7 +92,7 @@ async function main() {
         image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400',
       },
     }),
-  ])
+  ]);
 
   // Create sample products
   const products = await Promise.all([
@@ -168,7 +168,7 @@ async function main() {
         categoryId: categories[3].id, // Books
       },
     }),
-  ])
+  ]);
 
   // Create sample addresses
   await prisma.address.upsert({
@@ -184,19 +184,19 @@ async function main() {
       isDefault: true,
       userId: user.id,
     },
-  })
+  });
 
-  console.log('✅ Database seeded successfully!')
-  console.log(`👤 Created users: ${admin.name}, ${seller.name}, ${user.name}`)
-  console.log(`📂 Created ${categories.length} categories`)
-  console.log(`🛍️ Created ${products.length} products`)
+  console.log('✅ Database seeded successfully!');
+  console.log(`👤 Created users: ${admin.name}, ${seller.name}, ${user.name}`);
+  console.log(`📂 Created ${categories.length} categories`);
+  console.log(`🛍️ Created ${products.length} products`);
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Error seeding database:', e)
-    process.exit(1)
+    console.error('❌ Error seeding database:', e);
+    process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect()
-  }) 
+    await prisma.$disconnect();
+  });

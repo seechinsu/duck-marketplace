@@ -334,6 +334,8 @@ duck-marketplace/
 - `bun run lint` - Run ESLint
 - `bun run lint:fix` - Run ESLint with auto-fix
 - `bun run typecheck` - Generate Next route types and type-check with tsc
+- `bun run test` - Run unit tests once (Vitest on Bun)
+- `bun run test:watch` - Run Vitest in watch mode
 - `bun run format` - Format code with Prettier
 - `bun run format:check` - Check formatting with Prettier
 - `bun run db:generate` - Generate Prisma client

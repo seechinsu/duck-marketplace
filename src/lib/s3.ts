@@ -12,7 +12,9 @@ function getS3(): S3Client {
     client = new S3Client({
       region: AWS_REGION,
       ...(AWS_ACCESS_KEY_ID && AWS_SECRET_ACCESS_KEY
-        ? { credentials: { accessKeyId: AWS_ACCESS_KEY_ID, secretAccessKey: AWS_SECRET_ACCESS_KEY } }
+        ? {
+            credentials: { accessKeyId: AWS_ACCESS_KEY_ID, secretAccessKey: AWS_SECRET_ACCESS_KEY },
+          }
         : {}),
     });
   }

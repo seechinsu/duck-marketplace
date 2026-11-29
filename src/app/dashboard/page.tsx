@@ -1,38 +1,38 @@
-import { auth, currentUser } from '@clerk/nextjs/server'
-import { redirect } from 'next/navigation'
-import Link from 'next/link'
-import { ShoppingBag as ShoppingBagIcon } from 'lucide-react'
+import { auth, currentUser } from '@clerk/nextjs/server';
+import { redirect } from 'next/navigation';
+import Link from 'next/link';
+import { ShoppingBag as ShoppingBagIcon } from 'lucide-react';
 
 export default async function DashboardPage() {
-  const { userId } = await auth()
-  const user = await currentUser()
+  const { userId } = await auth();
+  const user = await currentUser();
 
   if (!userId) {
-    redirect('/sign-in')
+    redirect('/sign-in');
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow-xs border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
+      <header className="border-b bg-white shadow-xs">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between">
             <div className="flex items-center">
               <h1 className="text-2xl font-bold text-gray-900">🦆 Duck Marketplace</h1>
             </div>
-            
+
             <nav className="flex items-center space-x-4">
-              <Link 
-                href="/" 
-                className="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium"
+              <Link
+                href="/"
+                className="rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900"
               >
                 Home
               </Link>
               <Link
                 href="/products"
-                className="flex items-center p-4 bg-white rounded-lg shadow-xs hover:shadow-md transition-shadow"
+                className="flex items-center rounded-lg bg-white p-4 shadow-xs transition-shadow hover:shadow-md"
               >
-                <div className="p-2 bg-primary-100 rounded-lg">
+                <div className="rounded-lg bg-primary-100 p-2">
                   <ShoppingBagIcon className="h-6 w-6 text-primary-600" />
                 </div>
                 <div className="ml-4">
@@ -46,15 +46,15 @@ export default async function DashboardPage() {
       </header>
 
       {/* Dashboard Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-white shadow-sm rounded-lg">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="rounded-lg bg-white shadow-sm">
           <div className="px-4 py-5 sm:p-6">
-            <h2 className="text-lg font-medium text-gray-900 mb-4">Welcome to your Dashboard</h2>
-            
+            <h2 className="mb-4 text-lg font-medium text-gray-900">Welcome to your Dashboard</h2>
+
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {/* User Info Card */}
-              <div className="bg-gray-50 rounded-lg p-6">
-                <h3 className="text-lg font-medium text-gray-900 mb-4">Your Profile</h3>
+              <div className="rounded-lg bg-gray-50 p-6">
+                <h3 className="mb-4 text-lg font-medium text-gray-900">Your Profile</h3>
                 <div className="space-y-3">
                   <div>
                     <p className="text-sm font-medium text-gray-500">Name</p>
@@ -64,26 +64,24 @@ export default async function DashboardPage() {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-500">Email</p>
-                    <p className="text-sm text-gray-900">
-                      {user?.emailAddresses[0]?.emailAddress}
-                    </p>
+                    <p className="text-sm text-gray-900">{user?.emailAddresses[0]?.emailAddress}</p>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-500">User ID</p>
-                    <p className="text-sm text-gray-900 font-mono">{userId}</p>
+                    <p className="font-mono text-sm text-gray-900">{userId}</p>
                   </div>
                 </div>
               </div>
 
               {/* Quick Actions Card */}
-              <div className="bg-blue-50 rounded-lg p-6">
-                <h3 className="text-lg font-medium text-blue-900 mb-4">Quick Actions</h3>
+              <div className="rounded-lg bg-blue-50 p-6">
+                <h3 className="mb-4 text-lg font-medium text-blue-900">Quick Actions</h3>
                 <div className="space-y-3">
                   <Link
                     href="/products"
-                    className="flex items-center p-4 bg-white rounded-lg shadow-xs hover:shadow-md transition-shadow"
+                    className="flex items-center rounded-lg bg-white p-4 shadow-xs transition-shadow hover:shadow-md"
                   >
-                    <div className="p-2 bg-primary-100 rounded-lg">
+                    <div className="rounded-lg bg-primary-100 p-2">
                       <ShoppingBagIcon className="h-6 w-6 text-primary-600" />
                     </div>
                     <div className="ml-4">
@@ -91,18 +89,18 @@ export default async function DashboardPage() {
                       <p className="text-gray-600">Explore available items</p>
                     </div>
                   </Link>
-                  <button className="block w-full text-center bg-white hover:bg-gray-50 text-blue-600 border border-blue-600 px-4 py-2 rounded-md text-sm font-medium">
+                  <button className="block w-full rounded-md border border-blue-600 bg-white px-4 py-2 text-center text-sm font-medium text-blue-600 hover:bg-gray-50">
                     View Orders
                   </button>
-                  <button className="block w-full text-center bg-white hover:bg-gray-50 text-blue-600 border border-blue-600 px-4 py-2 rounded-md text-sm font-medium">
+                  <button className="block w-full rounded-md border border-blue-600 bg-white px-4 py-2 text-center text-sm font-medium text-blue-600 hover:bg-gray-50">
                     Manage Profile
                   </button>
                 </div>
               </div>
 
               {/* Stats Card */}
-              <div className="bg-green-50 rounded-lg p-6">
-                <h3 className="text-lg font-medium text-green-900 mb-4">Your Stats</h3>
+              <div className="rounded-lg bg-green-50 p-6">
+                <h3 className="mb-4 text-lg font-medium text-green-900">Your Stats</h3>
                 <div className="space-y-3">
                   <div className="flex justify-between">
                     <span className="text-sm text-green-600">Orders</span>
@@ -122,9 +120,9 @@ export default async function DashboardPage() {
 
             {/* Recent Activity */}
             <div className="mt-8">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">Recent Activity</h3>
-              <div className="bg-gray-50 rounded-lg p-4">
-                <p className="text-sm text-gray-500 text-center">
+              <h3 className="mb-4 text-lg font-medium text-gray-900">Recent Activity</h3>
+              <div className="rounded-lg bg-gray-50 p-4">
+                <p className="text-center text-sm text-gray-500">
                   No recent activity. Start shopping to see your activity here!
                 </p>
               </div>
@@ -133,5 +131,5 @@ export default async function DashboardPage() {
         </div>
       </main>
     </div>
-  )
-} 
+  );
+}
