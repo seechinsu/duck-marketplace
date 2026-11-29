@@ -1,20 +1,20 @@
-import { Suspense } from 'react'
-import { auth, currentUser } from '@clerk/nextjs/server'
-import { Search as MagnifyingGlassIcon } from 'lucide-react'
-import Link from 'next/link'
-import { prisma } from '@/lib/db'
-import { Product, User, Review } from '@/generated/prisma/client'
-import AuthStatus from '@/components/AuthStatus'
+import { Suspense } from 'react';
+import { auth, currentUser } from '@clerk/nextjs/server';
+import { Search as MagnifyingGlassIcon } from 'lucide-react';
+import Link from 'next/link';
+import { prisma } from '@/lib/db';
+import { Product, User, Review } from '@/generated/prisma/client';
+import AuthStatus from '@/components/AuthStatus';
 
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ [key: string]: string | undefined }>
+  searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
-  const params = await searchParams
-  const { userId } = await auth()
-  const user = await currentUser()
-  
+  const params = await searchParams;
+  const { userId } = await auth();
+  const user = await currentUser();
+
   // Fetch products from the database
   const products = await prisma.product.findMany({
     where: { deletedAt: null },
@@ -22,28 +22,28 @@ export default async function ProductsPage({
       seller: true,
       reviews: true,
     },
-  })
-  const total = products.length
-  const page = 1
-  const limit = 12
-  const totalPages = Math.ceil(total / limit)
+  });
+  const total = products.length;
+  const page = 1;
+  const limit = 12;
+  const totalPages = Math.ceil(total / limit);
 
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <header className="bg-white shadow-xs border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
+      <header className="border-b bg-white shadow-xs">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between">
             <div className="flex items-center">
               <Link href="/" className="text-2xl font-bold text-primary-600">
                 🦆 Duck Marketplace
               </Link>
             </div>
-            
+
             <nav className="flex items-center space-x-4">
-              <Link 
-                href="/" 
-                className="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium"
+              <Link
+                href="/"
+                className="rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900"
               >
                 Home
               </Link>
@@ -54,30 +54,30 @@ export default async function ProductsPage({
       </header>
 
       {/* Page Header */}
-      <div className="bg-white shadow-xs border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">Buy & Sell</h1>
-          
+      <div className="border-b bg-white shadow-xs">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <h1 className="mb-4 text-3xl font-bold text-gray-900">Buy & Sell</h1>
+
           {/* Search Bar */}
           <div className="max-w-md">
             <div className="relative">
               <input
                 type="text"
                 placeholder="Search products..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-primary-500"
+                className="w-full rounded-lg border border-gray-300 py-2 pr-4 pl-10 focus:ring-2 focus:ring-primary-500 focus:outline-hidden"
                 defaultValue={params.search || ''}
               />
-              <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+              <MagnifyingGlassIcon className="absolute top-2.5 left-3 h-5 w-5 text-gray-400" />
             </div>
           </div>
         </div>
       </div>
 
       {/* Products Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {products.length === 0 ? (
-          <div className="text-center py-12">
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No products found</h3>
+          <div className="py-12 text-center">
+            <h3 className="mb-2 text-lg font-medium text-gray-900">No products found</h3>
             <p className="text-gray-500">Try adjusting your search criteria.</p>
           </div>
         ) : (
@@ -88,30 +88,33 @@ export default async function ProductsPage({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               <Suspense fallback={<div>Loading products...</div>}>
-                {products.map((product: Product & { seller: User, reviews: Review[] }) => (
-                  <div key={product.id} className="card overflow-hidden hover:shadow-lg transition-shadow">
+                {products.map((product: Product & { seller: User; reviews: Review[] }) => (
+                  <div
+                    key={product.id}
+                    className="card overflow-hidden transition-shadow hover:shadow-lg"
+                  >
                     <Link href={`/product/${product.slug}`}>
-                      <div className="aspect-square relative overflow-hidden bg-gray-200">
+                      <div className="relative aspect-square overflow-hidden bg-gray-200">
                         <div className="absolute inset-0 flex items-center justify-center text-gray-500">
                           📦 Product Image
                         </div>
                       </div>
                     </Link>
-                    
+
                     <div className="p-4">
                       <Link href={`/product/${product.slug}`}>
-                        <h3 className="text-lg font-semibold text-gray-800 mb-2 hover:text-primary-600 transition-colors">
+                        <h3 className="mb-2 text-lg font-semibold text-gray-800 transition-colors hover:text-primary-600">
                           {product.name}
                         </h3>
                       </Link>
-                      
-                      <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+
+                      <p className="mb-3 line-clamp-2 text-sm text-gray-600">
                         {product.description}
                       </p>
-                      
-                      <div className="flex items-center justify-between mb-3">
+
+                      <div className="mb-3 flex items-center justify-between">
                         <div className="flex items-center space-x-1">
                           {[...Array(5)].map((_, i) => (
                             <span
@@ -125,30 +128,30 @@ export default async function ProductsPage({
                               ★
                             </span>
                           ))}
-                          <span className="text-sm text-gray-500 ml-1">
+                          <span className="ml-1 text-sm text-gray-500">
                             ({product.reviews.length})
                           </span>
                         </div>
-                        
-                        <span className="text-sm text-gray-500">
-                          by {product.seller.name}
-                        </span>
+
+                        <span className="text-sm text-gray-500">by {product.seller.name}</span>
                       </div>
-                      
+
                       <div className="flex items-center justify-between">
                         <span className="text-xl font-bold text-primary-600">
                           ${product.price.toFixed(2)}
                         </span>
-                        
-                        <span className={`text-sm ${
-                          product.stock > 0 ? 'text-green-600' : 'text-red-600'
-                        }`}>
+
+                        <span
+                          className={`text-sm ${
+                            product.stock > 0 ? 'text-green-600' : 'text-red-600'
+                          }`}
+                        >
                           {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
                         </span>
                       </div>
-                      
+
                       <button
-                        className="w-full mt-3 btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn-primary mt-3 w-full disabled:cursor-not-allowed disabled:opacity-50"
                         disabled={product.stock === 0}
                       >
                         {product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
@@ -166,30 +169,30 @@ export default async function ProductsPage({
                   {page > 1 && (
                     <a
                       href={`/products?page=${page - 1}${params.search ? `&search=${params.search}` : ''}${params.category ? `&category=${params.category}` : ''}`}
-                      className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                      className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50"
                     >
                       Previous
                     </a>
                   )}
-                  
+
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
                     <a
                       key={pageNum}
                       href={`/products?page=${pageNum}${params.search ? `&search=${params.search}` : ''}${params.category ? `&category=${params.category}` : ''}`}
-                      className={`px-3 py-2 text-sm font-medium rounded-md ${
+                      className={`rounded-md px-3 py-2 text-sm font-medium ${
                         pageNum === page
                           ? 'bg-primary-600 text-white'
-                          : 'text-gray-500 bg-white border border-gray-300 hover:bg-gray-50'
+                          : 'border border-gray-300 bg-white text-gray-500 hover:bg-gray-50'
                       }`}
                     >
                       {pageNum}
                     </a>
                   ))}
-                  
+
                   {page < totalPages && (
                     <a
                       href={`/products?page=${page + 1}${params.search ? `&search=${params.search}` : ''}${params.category ? `&category=${params.category}` : ''}`}
-                      className="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                      className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50"
                     >
                       Next
                     </a>
@@ -201,5 +204,5 @@ export default async function ProductsPage({
         )}
       </div>
     </div>
-  )
-} 
+  );
+}

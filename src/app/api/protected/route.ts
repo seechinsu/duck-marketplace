@@ -1,15 +1,12 @@
-import { NextResponse } from 'next/server'
-import { auth, currentUser } from '@clerk/nextjs/server'
+import { NextResponse } from 'next/server';
+import { auth, currentUser } from '@clerk/nextjs/server';
 
 export async function GET() {
-  const { userId } = await auth()
-  const user = await currentUser()
+  const { userId } = await auth();
+  const user = await currentUser();
 
   if (!userId) {
-    return NextResponse.json(
-      { error: 'Unauthorized' },
-      { status: 401 }
-    )
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   return NextResponse.json({
@@ -20,22 +17,19 @@ export async function GET() {
       firstName: user?.firstName,
       lastName: user?.lastName,
       email: user?.emailAddresses[0]?.emailAddress,
-    }
-  })
+    },
+  });
 }
 
 export async function POST(request: Request) {
-  const { userId } = await auth()
-  const user = await currentUser()
+  const { userId } = await auth();
+  const user = await currentUser();
 
   if (!userId) {
-    return NextResponse.json(
-      { error: 'Unauthorized' },
-      { status: 401 }
-    )
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const body = await request.json()
+  const body = await request.json();
 
   return NextResponse.json({
     message: 'Data received from protected route',
@@ -45,6 +39,6 @@ export async function POST(request: Request) {
       firstName: user?.firstName,
       lastName: user?.lastName,
     },
-    data: body
-  })
-} 
+    data: body,
+  });
+}
