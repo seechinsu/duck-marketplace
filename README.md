@@ -333,6 +333,8 @@ duck-marketplace/
 - `bun run start` - Start production server
 - `bun run lint` - Run ESLint
 - `bun run typecheck` - Type-check with tsc
+- `bun run test` - Run unit tests once (Vitest on Bun)
+- `bun run test:watch` - Run Vitest in watch mode
 - `bun run format` - Format code with Prettier
 - `bun run db:generate` - Generate Prisma client
 - `bun run db:push` - Push schema to database

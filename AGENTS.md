@@ -77,10 +77,10 @@ bun run build
 bun run typecheck
 bun run lint                                  # currently broken - see NOTES
 ```
-No test command until S7.
+bun run test                                  # Vitest 5 on Bun (bun --bun vitest run); test:watch for watch mode
 
 ## NOTES
-- **Tests:** Jest removed in S0; the runner arrives in S7.
+- **Tests:** Vitest 5 run on Bun (`bun --bun vitest run`); config in `vitest.config.mts`, setup in `vitest.setup.ts`. Tests live beside the code as `src/**/*.test.{ts,tsx}`; default environment is `node`, component tests opt into jsdom with `// @vitest-environment jsdom`. `server-only` is aliased centrally to `src/test/server-only-stub.ts` (the real package throws outside RSC) - do not `vi.mock` it per file. CI runs `bun run test` between Typecheck and Build.
 - **Lint:** unchanged-broken until S2. `eslint.config.js` extends `airbnb-typescript`, `plugin:prettier/recommended` and uses `@typescript-eslint/*` - none installed. File also uses legacy eslintrc shape under the flat-config filename.
 - **CI:** now runs bun install, prisma generate, typecheck and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
 - **Migrations:** committed; baseline is `prisma/migrations/0_init`. Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx prisma migrate resolve --applied 0_init` once.
