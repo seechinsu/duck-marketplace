@@ -1,42 +1,16 @@
-const { dirname } = require("path");
-const path = require("path");
+import { defineConfig, globalIgnores } from 'eslint/config';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
+import prettier from 'eslint-config-prettier/flat';
 
-const project = path.resolve(process.cwd(), "tsconfig.json");
-
-/** @type {import("eslint").Linter.Config} */
-const config = {
-  extends: [
-    "next/core-web-vitals",
-    "airbnb",
-    "airbnb-typescript",
-    "airbnb/hooks",
-    "plugin:prettier/recommended"
-  ],
-  parser: "@typescript-eslint/parser",
-  parserOptions: {
-    ecmaVersion: "latest",
-    sourceType: "module",
-    project,
+export default defineConfig([
+  ...nextVitals,
+  ...nextTs,
+  prettier,
+  // Temporary, file-scoped: tailwind.config.ts is owned by S5, which replaces it with CSS config.
+  {
+    files: ['tailwind.config.ts'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
-  plugins: ["@typescript-eslint", "import", "jsx-a11y", "react", "react-hooks", "prettier"],
-  rules: {
-    "@typescript-eslint/no-unused-vars": "error",
-    "@typescript-eslint/no-explicit-any": "warn",
-    "prefer-const": "error",
-    "no-var": "error",
-    "prettier/prettier": "error"
-  },
-  ignorePatterns: ["node_modules/", ".next/", "dist/"],
-  settings: {
-    "import/resolver": {
-      typescript: {
-        project,
-      },
-    },
-    react: {
-      version: "detect"
-    }
-  },
-};
-
-module.exports = config; 
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'src/generated/**']),
+]);
