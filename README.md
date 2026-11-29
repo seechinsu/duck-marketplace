@@ -349,36 +349,34 @@ duck-marketplace/
 
 ## 🔧 Environment Variables
 
-Create a `.env.local` file with the following variables:
+Create a `.env.local` file with the following variables (validated by `src/env.ts`):
 
 ```env
-# Database
+# --- Required ---
 DATABASE_URL="postgresql://duck_user:duck_password@localhost:5432/duck_marketplace?connect_timeout=300"
-
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_your-clerk-publishable-key"
 CLERK_SECRET_KEY="sk_test_your-clerk-secret-key"
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_test_your-clerk-publishable-key"
+
+# --- Optional ---
+# development | test | production (default: development)
+NODE_ENV="development"
+
+# Clerk routing
 NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in"
 NEXT_PUBLIC_CLERK_SIGN_UP_URL="/sign-up"
 NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL="/"
 NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL="/"
 
-# Next.js
-NEXTAUTH_URL="http://localhost:3000"
-NEXTAUTH_SECRET="your-nextauth-secret-key"
-
-# Application
-NODE_ENV="development"
-
-# SendGrid
+# SendGrid (sendEmail throws if the key or sender is missing)
 SENDGRID_API_KEY="your-sendgrid-api-key"
 SENDGRID_FROM_EMAIL="noreply@duck.com"
 
-# AWS S3
-AWS_ACCESS_KEY_ID="your-aws-access-key-id"
-AWS_SECRET_ACCESS_KEY="your-aws-secret-access-key"
+# AWS S3 (region defaults to us-east-1).
+# On ECS leave AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY unset: the task role is used.
 AWS_REGION="us-east-1"
 AWS_S3_BUCKET="your-s3-bucket-name"
+AWS_ACCESS_KEY_ID="your-aws-access-key-id"
+AWS_SECRET_ACCESS_KEY="your-aws-secret-access-key"
 ```
 
 ### Docker Environment Variables

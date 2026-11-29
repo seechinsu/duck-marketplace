@@ -32,7 +32,7 @@ duck-marketplace/
 | Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
 | UI primitives | `src/components/ui/` | add via `bunx shadcn@latest add <name>` (new-york style) |
 | Seed data | `prisma/seed.ts` | own PrismaClient (fine: runs outside Next) |
-| Env vars | `env.example`, `docker-compose.yml` | Compose reads host `.env.local`, injects at runtime |
+| Env vars | `src/env.ts` | validated with zod; import `{ env }` from '@/env' in server code. Template: `env.example`; Compose reads host `.env.local`, injects at runtime |
 
 ## CODE MAP
 LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). Route files are framework-discovered (0 imports).
@@ -48,7 +48,7 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 | `RootLayout` | layout | `src/app/layout.tsx` | - | `ClerkProvider`, Inter font, globals.css |
 | `ProductsPage` | server page | `src/app/products/page.tsx` | - | `prisma.product.findMany` directly in RSC |
 | `ProductCard` | component | `src/components/ProductCard.tsx` | 0 | unused; products page inlines its own card |
-| `uploadToS3`, `sendEmail` | fn | `src/lib/{s3,sendgrid}.ts` | 0 | unused integration helpers |
+| `uploadToS3`, `createPresignedUploadUrl`, `sendEmail` | fn | `src/lib/{s3,sendgrid}.ts` | 0 | server-only, lazy clients, no callers yet |
 
 ## CONVENTIONS
 - Server Components by default; add `'use client'` only for hooks/interactivity.
@@ -87,4 +87,4 @@ No test command until S7.
 - **Dead links:** `/product/[slug]` and `/category/[slug]` are linked from pages but have no routes.
 - **Docker:** `node:26-slim` dev image with Bun installs (runs `bun run dev`); production image in S8.
 - `next.config.js` image hosts: `localhost`, `images.unsplash.com` only.
-- `NEXTAUTH_*`, `JWT_SECRET` appear in env/compose but nothing reads them.
+- `NEXTAUTH_*`, `JWT_SECRET` remain only in docker-compose.yml until S8; nothing reads them.
