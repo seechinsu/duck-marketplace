@@ -11,4 +11,7 @@ const { handleRequest } = createYoga({
   plugins: isProduction ? [useDisableIntrospection()] : [],
 });
 
-export { handleRequest as GET, handleRequest as POST, handleRequest as OPTIONS };
+// Next 15 type-checks route handler signatures; Yoga's own (request, serverContext) signature fails it.
+const handler = (request: Request) => handleRequest(request, {});
+
+export { handler as GET, handler as POST, handler as OPTIONS };
