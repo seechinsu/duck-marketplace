@@ -2,3 +2,5 @@ bun.lock
 src/generated
 .next
 prisma/migrations
+# Markdown keeps hand-wrapped tables readable; formatting covers code and config only.
+*.md

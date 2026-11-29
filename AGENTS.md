@@ -53,14 +53,13 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 ## CONVENTIONS
 - Server Components by default; add `'use client'` only for hooks/interactivity.
 - Aliases: `@/*` -> `src/*` (the only alias).
-- Prettier (config in `prettier.config.mjs`): single quotes, semicolons, width 100, trailing commas `all`. Existing files are inconsistent (some double quotes / no semis); match Prettier for new code, don't mass-reformat unrelated files.
+- Prettier (config in `prettier.config.mjs`): single quotes, semicolons, width 100, trailing commas `all`, Tailwind class sorting via `prettier-plugin-tailwindcss` (also inside `cn()`/`cva()`). The codebase is fully formatted and CI runs `format:check`; run `bun run format` before committing. Markdown is excluded in `.prettierignore`.
 - Validation is manual truthiness checks; `zod` + `react-hook-form` are installed but unused despite README.
 - Errors in routes: `try/catch` -> `console.error` -> generic 500 JSON. No shared error helper.
 - Branches: agents may only create `agent/*` branches (repository ruleset); one PR per step, as in docs/modernization-audit.md.
 - Money fields are Prisma `Decimal` (`Product.price`, `Order.total`, `OrderItem.price`) - convert before JSON/arithmetic.
 
 ## ANTI-PATTERNS (THIS PROJECT)
-- Do not run `bun run format` (`prettier --write .`) as a side effect - it rewrites the whole repo.
 - Do not instantiate `PrismaClient` inside `src/` - use the singleton.
 - Do not trust `POST /api/products` as a pattern: unauthenticated, hard-coded `sellerId = 'temp-seller-id'` (FK will fail). TODO at line 89.
 - Do not treat Prisma `User.password` / seed passwords as the auth source - identity is Clerk; no Clerk<->Prisma user sync exists.
@@ -78,9 +77,10 @@ bun run build
 bun run typecheck
 bun run lint                                  # eslint . (flat config)
 bun run lint:fix
-bun run format:check                          # prettier --check . (not in CI yet)
-```
+bun run format                                # prettier --write . (code and config; *.md is ignored)
+bun run format:check                          # enforced in CI
 bun run test                                  # Vitest 5 on Bun (bun --bun vitest run); test:watch for watch mode
+```
 
 ## NOTES
 - **Tests:** Vitest 5 run on Bun (`bun --bun vitest run`); config in `vitest.config.mts`, setup in `vitest.setup.ts`. Tests live beside the code as `src/**/*.test.{ts,tsx}`; default environment is `node`, component tests opt into jsdom with `// @vitest-environment jsdom`. `server-only` is aliased centrally to `src/test/server-only-stub.ts` (the real package throws outside RSC) - do not `vi.mock` it per file. CI runs `bun run test` between Typecheck and Build.
