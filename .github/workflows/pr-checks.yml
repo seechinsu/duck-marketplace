@@ -3,6 +3,7 @@
 # adds .cmddeck/ci-fail on its red PR to force a failure on purpose, so the failure switch must
 # stay the first step after checkout. Plan: docs/modernization-audit.md.
 name: pr-checks
+# smoke test: a protected-path change (Merger must hand this to a human)
 on:
   pull_request:
 permissions:
