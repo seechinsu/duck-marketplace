@@ -1,3 +1,4 @@
+// Project Prettier configuration for the duck-marketplace repository.
 /** @type {import('prettier').Config & import('prettier-plugin-tailwindcss').PluginOptions} */
 const config = {
   semi: true,
