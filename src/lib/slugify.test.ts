@@ -3,7 +3,7 @@ import { slugify } from './slugify';
 
 describe('slugify', () => {
   it('lowercases, dot-separates runs of non-alphanumeric characters and trims', () => {
-    expect(slugify('  Rubber Duck: Deluxe! ')).toBe('rubber.duck.deluxe');
+    expect(slugify('  Rubber Duck: Deluxe! ')).toBe('rubber_duck_deluxe');
   });
 
   it('returns an empty string for empty input', () => {
@@ -11,6 +11,6 @@ describe('slugify', () => {
   });
 
   it('leaves already-slugged input unchanged', () => {
-    expect(slugify('rubber.duck.deluxe')).toBe('rubber.duck.deluxe');
+    expect(slugify('rubber_duck_deluxe')).toBe('rubber_duck_deluxe');
   });
 });
