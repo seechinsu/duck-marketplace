@@ -345,6 +345,14 @@ duck-marketplace/
 - `bun run db:studio` - Open Prisma Studio
 - `bun run db:seed` - Seed database with sample data (runs via Bun)
 
+## 🧪 Running tests
+
+```bash
+bun run test
+```
+
+That is the command CI runs in `.github/workflows/pr-checks.yml`. The script is `bun --bun vitest run`, so Vitest runs on the Bun runtime; use `bun run test:watch` for watch mode. Tests live beside the code as `src/**/*.test.{ts,tsx}`, with config in `vitest.config.mts` and shared setup in `vitest.setup.ts`.
+
 ## 🐳 Docker Commands
 
 - `docker-compose up --build -d` - Build and start all services
