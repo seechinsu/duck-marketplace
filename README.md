@@ -41,7 +41,7 @@ Planned, not built yet:
 
 - Bun 1.4.5 (https://bun.sh)
 - Node.js 26 (fallback runtime)
-- Docker and Docker Compose
+- Docker and Docker Compose v2 (`docker compose`)
 - Git
 - Clerk account (for authentication)
 - SendGrid account (optional until email sending has callers)
@@ -59,25 +59,25 @@ Planned, not built yet:
 
 2. **Set up environment variables**
    ```bash
-   cp env.example .env.local
-   # Edit .env.local with your configuration
+   cp env.example .env
+   # Edit .env with your configuration, including your Clerk keys
    ```
 
 3. **Start the application with Docker**
    ```bash
-   docker-compose up --build -d
+   docker compose up --build -d
    ```
 
 4. **Run database migrations and seed data**
    ```bash
    # Generate Prisma client
-   docker-compose exec app bunx prisma generate
-   
+   docker compose exec app bunx prisma generate
+
    # Apply database migrations
-   docker-compose exec app bunx prisma migrate deploy
-   
+   docker compose exec app bunx prisma migrate deploy
+
    # Seed the database
-   docker-compose exec app bun run db:seed
+   docker compose exec app bun run db:seed
    ```
 
 5. **Access the application**
@@ -104,7 +104,7 @@ Planned, not built yet:
 
 4. **Start PostgreSQL database**
    ```bash
-   docker-compose up postgres -d
+   docker compose up -d postgres
    ```
 
 5. **Set up the database**
@@ -370,16 +370,16 @@ That is the command CI runs in `.github/workflows/pr-checks.yml`. The script is 
 
 ## 🐳 Docker Commands
 
-- `docker-compose up --build -d` - Build and start all services
-- `docker-compose down` - Stop all services
-- `docker-compose logs -f app` - View application logs
-- `docker-compose exec app bun run db:seed` - Seed database
-- `docker-compose exec app bunx prisma generate` - Generate Prisma client
-- `docker-compose exec app bunx prisma migrate deploy` - Apply database migrations
+- `docker compose up --build -d` - Build and start all services
+- `docker compose down` - Stop all services
+- `docker compose logs -f app` - View application logs
+- `docker compose exec app bun run db:seed` - Seed database
+- `docker compose exec app bunx prisma generate` - Generate Prisma client
+- `docker compose exec app bunx prisma migrate deploy` - Apply database migrations
 
 ## 🔧 Environment Variables
 
-Create a `.env.local` file with the following variables (validated by `src/env.ts`):
+Copy `env.example` to `.env` for Docker Compose or `.env.local` when running the app directly on your host. The app validates these variables in `src/env.ts`:
 
 ```env
 # --- Required ---
@@ -411,9 +411,15 @@ AWS_SECRET_ACCESS_KEY="your-aws-secret-access-key"
 
 ### Docker Environment Variables
 
-**Important:** When using Docker, the `.env.local` file is read by Docker Compose on your host machine, not copied into the container. Docker Compose passes the environment variables to the containers via the `environment:` section in `docker-compose.yml`.
+From the repository root, Docker Compose reads `.env` by default to substitute variables in `docker-compose.yml`. It does not auto-load `.env.local`. To use an existing `.env.local` instead, pass it explicitly:
 
-The `.dockerignore` file excludes `.env.local` from being copied into the Docker image for security reasons. All environment variables are injected at runtime by Docker Compose.
+```bash
+docker compose --env-file .env.local up --build -d
+```
+
+Use `--env-file .env.local` before the subcommand on subsequent Compose commands as well.
+
+Both files are excluded from the Docker build context by `.dockerignore`. Compose passes the values listed under `environment:` to the containers at runtime and also supplies the Clerk publishable key as a build argument. The app container uses the `DATABASE_URL` set in `docker-compose.yml`, which points to the `postgres` service rather than `localhost`.
 
 ## 🚀 Deployment
 
@@ -441,11 +447,11 @@ Before deploying:
 
 ### SendGrid
 - Email sending via [@sendgrid/mail](https://github.com/sendgrid/sendgrid-nodejs)
-- Configure your SendGrid API key in `.env.local` as `SENDGRID_API_KEY`
+- Configure `SENDGRID_API_KEY` in the [environment file for your setup](#-environment-variables)
 
 ### AWS S3
 - File uploads via [@aws-sdk/client-s3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-s3/)
-- Configure your AWS credentials and bucket in `.env.local`
+- Configure your AWS credentials and bucket in the [environment file for your setup](#-environment-variables)
 
 ### ShadCN UI
 - Modern, accessible React UI components from [shadcn/ui](https://ui.shadcn.com/)
