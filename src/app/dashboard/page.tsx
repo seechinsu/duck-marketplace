@@ -1,15 +1,11 @@
-import { auth, currentUser } from '@clerk/nextjs/server';
-import { redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ShoppingBag as ShoppingBagIcon } from 'lucide-react';
+import { getCurrentUser } from '@/lib/identity';
 
 export default async function DashboardPage() {
-  const { userId } = await auth();
-  const user = await currentUser();
-
-  if (!userId) {
-    redirect('/sign-in');
-  }
+  const user = await getCurrentUser();
+  if (!user) notFound();
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -58,17 +54,15 @@ export default async function DashboardPage() {
                 <div className="space-y-3">
                   <div>
                     <p className="text-sm font-medium text-gray-500">Name</p>
-                    <p className="text-sm text-gray-900">
-                      {user?.firstName} {user?.lastName}
-                    </p>
+                    <p className="text-sm text-gray-900">{user.name ?? 'Not set'}</p>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-500">Email</p>
-                    <p className="text-sm text-gray-900">{user?.emailAddresses[0]?.emailAddress}</p>
+                    <p className="text-sm text-gray-900">{user.email ?? 'Not set'}</p>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-gray-500">User ID</p>
-                    <p className="font-mono text-sm text-gray-900">{userId}</p>
+                    <p className="font-mono text-sm text-gray-900">{user.clerkId}</p>
                   </div>
                 </div>
               </div>

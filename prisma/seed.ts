@@ -1,6 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
-import bcrypt from 'bcryptjs';
-import { PrismaClient } from '../src/generated/prisma/client';
+import { PrismaClient, Role } from '../src/generated/prisma/client';
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,
@@ -9,46 +8,30 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  console.log('🌱 Starting database seed...');
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Demo seed data is for development only');
+  }
+  console.log('🌱 Seeding development fixtures...');
 
-  // Create admin user
-  const adminPassword = await bcrypt.hash('admin123', 12);
-  const admin = await prisma.user.upsert({
-    where: { email: 'admin@duck.com' },
-    update: {},
-    create: {
-      email: 'admin@duck.com',
-      name: 'Admin User',
-      password: adminPassword,
-      role: 'ADMIN',
-    },
-  });
-
-  // Create seller user
-  const sellerPassword = await bcrypt.hash('seller123', 12);
-  const seller = await prisma.user.upsert({
-    where: { email: 'seller@duck.com' },
-    update: {},
-    create: {
-      email: 'seller@duck.com',
-      name: 'Sample Seller',
-      password: sellerPassword,
-      role: 'SELLER',
-    },
-  });
-
-  // Create regular user
-  const userPassword = await bcrypt.hash('user123', 12);
-  const user = await prisma.user.upsert({
-    where: { email: 'user@duck.com' },
-    update: {},
-    create: {
-      email: 'user@duck.com',
-      name: 'Sample User',
-      password: userPassword,
-      role: 'USER',
-    },
-  });
+  // These placeholder IDs are not Clerk accounts and cannot be used to sign in.
+  const [admin, seller, user] = await Promise.all(
+    [
+      { clerkId: 'seed_admin', email: 'admin@duck.test', name: 'Admin User', role: Role.ADMIN },
+      {
+        clerkId: 'seed_seller',
+        email: 'seller@duck.test',
+        name: 'Sample Seller',
+        role: Role.SELLER,
+      },
+      { clerkId: 'seed_buyer', email: 'user@duck.test', name: 'Sample User', role: Role.USER },
+    ].map(({ clerkId, ...profile }) =>
+      prisma.user.upsert({
+        where: { clerkId },
+        update: profile,
+        create: { clerkId, ...profile },
+      }),
+    ),
+  );
 
   // Create categories
   const categories = await Promise.all([

@@ -11,15 +11,17 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  password  String
-  role      Role     @default(USER)
-  avatar    String?
-  deletedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String    @id @default(cuid())
+  clerkId        String    @unique
+  // Profile data, not an identity key; a Clerk user may not have an email.
+  email          String?
+  name           String?
+  role           Role      @default(USER)
+  avatar         String?
+  clerkUpdatedAt DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   // Relations
   products    Product[]
