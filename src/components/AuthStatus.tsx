@@ -34,7 +34,7 @@ export default function AuthStatus() {
         >
           Dashboard
         </Link>
-        <UserButton afterSignOutUrl="/" />
+        <UserButton />
       </div>
     );
   }

@@ -1,9 +1,12 @@
 import { UserProfile } from '@clerk/nextjs';
+import { auth } from '@clerk/nextjs/server';
 
-const UserProfilePage = () => (
-  <div className="flex items-center justify-center py-12">
-    <UserProfile path="/user-profile" routing="path" />
-  </div>
-);
+export default async function UserProfilePage() {
+  await auth.protect();
 
-export default UserProfilePage;
+  return (
+    <div className="flex items-center justify-center py-12">
+      <UserProfile path="/user-profile" routing="path" />
+    </div>
+  );
+}

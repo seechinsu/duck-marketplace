@@ -1,39 +1,38 @@
 import { NextResponse } from 'next/server';
-import { auth, currentUser } from '@clerk/nextjs/server';
+import { currentUser } from '@clerk/nextjs/server';
+import { getCurrentUser } from '@/lib/identity';
 
 export async function GET() {
-  const { userId } = await auth();
-  const user = await currentUser();
-
-  if (!userId) {
+  const identity = await getCurrentUser();
+  if (!identity) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  const user = await currentUser();
   return NextResponse.json({
     message: 'This is a protected API route',
-    userId,
+    userId: identity.clerkId,
     user: {
       id: user?.id,
       firstName: user?.firstName,
       lastName: user?.lastName,
-      email: user?.emailAddresses[0]?.emailAddress,
+      email: identity.email,
     },
   });
 }
 
 export async function POST(request: Request) {
-  const { userId } = await auth();
-  const user = await currentUser();
-
-  if (!userId) {
+  const identity = await getCurrentUser();
+  if (!identity) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   const body = await request.json();
+  const user = await currentUser();
 
   return NextResponse.json({
     message: 'Data received from protected route',
-    userId,
+    userId: identity.clerkId,
     user: {
       id: user?.id,
       firstName: user?.firstName,
