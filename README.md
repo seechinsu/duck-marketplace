@@ -4,19 +4,24 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 ## 🚀 Features
 
+Implemented:
+
 - **Modern Tech Stack**: Next.js 16 and React 19 with App Router, TypeScript, and Tailwind CSS 4
 - **Database**: PostgreSQL with Prisma ORM for type-safe database operations
-- **Authentication**: Clerk authentication system with social login support
-- **User Roles**: Admin, Seller, and User roles with different permissions
-- **Product Management**: Full CRUD operations for products with categories
-- **Shopping Cart**: Add/remove items and manage quantities
-- **Reviews & Ratings**: Product review system with star ratings
+- **Authentication**: Clerk sign-in, sign-up, and user profile pages, plus a protected `/dashboard` route
+- **Product Catalog**: Server-rendered product listing at `/products` and a read-only product API (`GET /api/products`)
+- **UI Components**: Shadcn UI primitives (button, card, input) for consistent design
+- **GraphQL API**: GraphQL Yoga endpoint at `/api/graphql`, currently exposing a single `hello` query
 - **Responsive Design**: Mobile-first design with Tailwind CSS 4
-- **Docker Support**: Complete Docker setup for easy deployment
-- **UI Components**: Shadcn UI components for consistent design
-- **GraphQL API**: GraphQL Yoga server for flexible data queries
-- **Email Integration**: SendGrid for transactional emails
-- **File Storage**: AWS S3 integration for product images
+- **Docker Support**: Docker Compose setup for the app and PostgreSQL
+- **Integration Helpers**: SendGrid email and AWS S3 helpers in `src/lib` (no callers yet)
+
+Planned, not built yet:
+
+- **Product Management**: No create, update, or delete for products. `POST /api/products` is a placeholder that does not authenticate the seller and fails on a hard-coded seller ID.
+- **Shopping Cart and Checkout**: No cart, payment, or order flow exists.
+- **Reviews & Ratings**: The `Review` model exists, but there is no review API or review UI.
+- **Role Permissions**: `USER`, `SELLER`, and `ADMIN` are stored on the user row, but nothing enforces them.
 
 ## 🛠️ Tech Stack
 
@@ -24,8 +29,8 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 - **Backend**: Next.js API Routes, Prisma ORM, GraphQL Yoga
 - **Database**: PostgreSQL 15
 - **Authentication**: Clerk with social login and multi-factor authentication
-- **Deployment**: Docker & Docker Compose
-- **Form Handling**: React Hook Form with Zod validation
+- **Deployment**: Docker image; the production target is AWS ECS (see `docs/modernization-audit.md`)
+- **Validation**: Zod 4 (environment variables in `src/env.ts`); React Hook Form is installed but unused
 - **Package Manager**: Bun
 - **UI Library**: Shadcn UI with Radix UI primitives
 - **Email**: SendGrid for transactional emails
@@ -36,11 +41,11 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 - Bun 1.4.5 (https://bun.sh)
 - Node.js 26 (fallback runtime)
-- Docker and Docker Compose
+- Docker and Docker Compose v2 (`docker compose`)
 - Git
 - Clerk account (for authentication)
-- SendGrid account (for emails)
-- AWS S3 bucket (for file storage)
+- SendGrid account (optional until email sending has callers)
+- AWS S3 bucket (optional until file uploads have callers)
 
 ## 🚀 Quick Start
 
@@ -54,25 +59,25 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 2. **Set up environment variables**
    ```bash
-   cp env.example .env.local
-   # Edit .env.local with your configuration
+   cp env.example .env
+   # Edit .env with your configuration, including your Clerk keys
    ```
 
 3. **Start the application with Docker**
    ```bash
-   docker-compose up --build -d
+   docker compose up --build -d
    ```
 
 4. **Run database migrations and seed data**
    ```bash
    # Generate Prisma client
-   docker-compose exec app bunx prisma generate
-   
+   docker compose exec app bunx prisma generate
+
    # Apply database migrations
-   docker-compose exec app bunx prisma migrate deploy
-   
+   docker compose exec app bunx prisma migrate deploy
+
    # Seed the database
-   docker-compose exec app bun run db:seed
+   docker compose exec app bun run db:seed
    ```
 
 5. **Access the application**
@@ -99,7 +104,7 @@ A modern ecommerce marketplace built with Next.js, TypeScript, PostgreSQL, and P
 
 4. **Start PostgreSQL database**
    ```bash
-   docker-compose up postgres -d
+   docker compose up -d postgres
    ```
 
 5. **Set up the database**
@@ -193,15 +198,17 @@ export default function MyComponent() {
 
 ## 📊 Database Schema
 
-The application includes the following main entities:
+`prisma/schema.prisma` defines eight models:
 
-- **Users**: Authentication and user management (handled by Clerk)
-- **Categories**: Product categorization
-- **Products**: Product listings with images and details
-- **Orders**: Order management and tracking
-- **Reviews**: Product reviews and ratings
-- **Addresses**: User shipping addresses
-- **Wishlist**: User wishlist functionality
+- **User**: Application user records with a `Role` (`USER`, `SELLER`, `ADMIN`). Authentication is handled by Clerk, and user rows are not linked to Clerk accounts yet (there is no `clerkId` column), so `User.password` belongs to the earlier auth model.
+- **Category**: Product categorization
+- **Product**: Product listings with images, stock, and soft delete via `deletedAt`
+- **Order** / **OrderItem**: Orders and their line items, which snapshot the product name and price
+- **Review**: Product reviews and ratings, one per user per product
+- **Address**: User shipping addresses
+- **WishlistItem**: User wishlist entries
+
+Only the product catalog is reachable today; orders, reviews, and wishlist items have no application code yet. Tables are mapped to plural names with `@@map`, and deleting a referenced user, product, or category is restricted so order history is not erased.
 
 ### Database Models
 
@@ -213,6 +220,7 @@ model User {
   password  String
   role      Role     @default(USER)
   avatar    String?
+  deletedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -221,6 +229,8 @@ model User {
   reviews     Review[]
   addresses   Address[]
   wishlist    WishlistItem[]
+
+  @@map("users")
 }
 
 model Product {
@@ -233,40 +243,38 @@ model Product {
   sku         String   @unique
   slug        String   @unique
   isActive    Boolean  @default(true)
+  deletedAt   DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   sellerId   String
-  seller     User       @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  seller     User       @relation(fields: [sellerId], references: [id], onDelete: Restrict)
   categoryId String
-  category   Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  category   Category   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   orderItems OrderItem[]
   reviews    Review[]
   wishlist   WishlistItem[]
+
+  @@index([categoryId])
+  @@index([sellerId])
+  @@index([isActive, createdAt])
+  @@map("products")
 }
 ```
 
 ## 👥 User Roles
 
-### Admin
-- Full access to all features
-- User management
-- Category management
-- Order oversight
+The schema defines three roles:
 
-### Seller
-- Create and manage products
-- View and manage orders
-- Access to seller dashboard
+- **Admin**: intended to manage users, categories, and orders
+- **Seller**: intended to create and manage products and orders
+- **User**: intended to browse and buy products, leave reviews, and manage addresses
 
-### User
-- Browse and purchase products
-- Leave reviews
-- Manage profile and addresses
+The intended permissions are listed here for planning only. No code enforces a role yet: there is no admin area, no seller dashboard, and no role check in the API. Role enforcement, including mapping Clerk users to database users, is planned in steps S9 and S11 of `docs/modernization-audit.md`.
 
 ## 🔐 Authentication Features
 
-With Clerk, you get:
+Clerk handles identity. Sign-in, sign-up, and `/user-profile` are Clerk pages, and `/dashboard` redirects unauthenticated visitors to `/sign-in`. With Clerk, you get:
 
 - **Social Login**: Google, GitHub, Facebook, and more
 - **Email/Password**: Traditional email and password authentication
@@ -278,10 +286,13 @@ With Clerk, you get:
 
 ## 🛍️ Sample Data
 
-The seed script creates:
+`bun run db:seed` creates development sample data:
+- 3 users (one per role: admin, seller, user)
 - 4 product categories (Electronics, Clothing, Home & Garden, Books)
 - 4 sample products with images
-- Sample addresses
+- 1 sample address
+
+The seeded user rows are not connected to Clerk accounts, and the seed passwords are placeholders for the pre-Clerk auth model.
 
 ## 📁 Project Structure
 
@@ -290,38 +301,42 @@ duck-marketplace/
 ├── src/
 │   ├── app/                 # Next.js App Router
 │   │   ├── api/            # API routes
-│   │   │   ├── auth/       # Authentication endpoints
-│   │   │   ├── graphql/    # GraphQL API
-│   │   │   ├── products/   # Product management
-│   │   │   └── protected/  # Protected routes
+│   │   │   ├── graphql/    # GraphQL API (hello query)
+│   │   │   ├── products/   # Product listing API (GET; POST is a placeholder)
+│   │   │   └── protected/  # Clerk-gated example route
 │   │   ├── dashboard/      # Protected dashboard
-│   │   ├── products/       # Product pages
+│   │   ├── products/       # Product listing page
 │   │   ├── sign-in/        # Clerk sign-in page
 │   │   ├── sign-up/        # Clerk sign-up page
-│   │   ├── user-profile/   # User profile management
+│   │   ├── user-profile/   # Clerk user profile page
 │   │   ├── globals.css     # Global styles
 │   │   ├── layout.tsx      # Root layout with Clerk provider
 │   │   └── page.tsx        # Homepage
 │   ├── components/         # Reusable components
 │   │   ├── ui/            # Shadcn UI components
 │   │   ├── AuthStatus.tsx # Authentication status
-│   │   └── ProductCard.tsx # Product display component
-│   ├── graphql/           # GraphQL schema and resolvers
+│   │   └── ProductCard.tsx # Product card (currently unused)
+│   ├── graphql/           # GraphQL schema (hello query only)
 │   ├── lib/               # Utility functions
-│   │   ├── db.ts          # Database utilities
+│   │   ├── db.ts          # Prisma client singleton
 │   │   ├── s3.ts          # AWS S3 utilities
 │   │   ├── sendgrid.ts    # SendGrid email utilities
+│   │   ├── slugify.ts     # Slug helper
 │   │   └── utils.ts       # General utilities
+│   ├── env.ts             # Zod-validated environment variables
 │   ├── proxy.ts           # Next.js proxy (Clerk middleware)
-│   └── types/             # TypeScript type definitions
+│   └── types/             # Hand-written TypeScript types
 ├── prisma/
 │   ├── schema.prisma      # Database schema
+│   ├── migrations/        # Committed migrations (baseline 0_init)
 │   └── seed.ts           # Database seed script
 ├── prisma.config.ts      # Prisma CLI config (schema, migrations, seed, DATABASE_URL)
 ├── docker-compose.yml    # Docker services
-├── Dockerfile           # Application container
+├── Dockerfile           # Development application image
 ├── eslint.config.mjs    # ESLint flat configuration
 ├── prettier.config.mjs  # Prettier configuration
+├── vitest.config.mts    # Vitest configuration
+├── vitest.setup.ts      # Shared test setup
 ├── components.json      # Shadcn UI configuration
 └── package.json         # Dependencies and scripts
 ```
@@ -355,16 +370,16 @@ That is the command CI runs in `.github/workflows/pr-checks.yml`. The script is 
 
 ## 🐳 Docker Commands
 
-- `docker-compose up --build -d` - Build and start all services
-- `docker-compose down` - Stop all services
-- `docker-compose logs -f app` - View application logs
-- `docker-compose exec app bun run db:seed` - Seed database
-- `docker-compose exec app bunx prisma generate` - Generate Prisma client
-- `docker-compose exec app bunx prisma migrate deploy` - Apply database migrations
+- `docker compose up --build -d` - Build and start all services
+- `docker compose down` - Stop all services
+- `docker compose logs -f app` - View application logs
+- `docker compose exec app bun run db:seed` - Seed database
+- `docker compose exec app bunx prisma generate` - Generate Prisma client
+- `docker compose exec app bunx prisma migrate deploy` - Apply database migrations
 
 ## 🔧 Environment Variables
 
-Create a `.env.local` file with the following variables (validated by `src/env.ts`):
+Copy `env.example` to `.env` for Docker Compose or `.env.local` when running the app directly on your host. The app validates these variables in `src/env.ts`:
 
 ```env
 # --- Required ---
@@ -396,30 +411,28 @@ AWS_SECRET_ACCESS_KEY="your-aws-secret-access-key"
 
 ### Docker Environment Variables
 
-**Important:** When using Docker, the `.env.local` file is read by Docker Compose on your host machine, not copied into the container. Docker Compose passes the environment variables to the containers via the `environment:` section in `docker-compose.yml`.
+From the repository root, Docker Compose reads `.env` by default to substitute variables in `docker-compose.yml`. It does not auto-load `.env.local`. To use an existing `.env.local` instead, pass it explicitly:
 
-The `.dockerignore` file excludes `.env.local` from being copied into the Docker image for security reasons. All environment variables are injected at runtime by Docker Compose.
+```bash
+docker compose --env-file .env.local up --build -d
+```
+
+Use `--env-file .env.local` before the subcommand on subsequent Compose commands as well.
+
+Both files are excluded from the Docker build context by `.dockerignore`. Compose passes the values listed under `environment:` to the containers at runtime and also supplies the Clerk publishable key as a build argument. The app container uses the `DATABASE_URL` set in `docker-compose.yml`, which points to the `postgres` service rather than `localhost`.
 
 ## 🚀 Deployment
 
-### Production Deployment
+Production hosting is AWS ECS running the Docker image (architecture decision in `docs/modernization-audit.md`, decisions 4 and 8). The `Dockerfile` in this repository is still the development image (base `node:26-slim`, runs `bun run dev`). The production image, health route, and graceful shutdown are planned in step S8 of `docs/modernization-audit.md` (section 8.3), and no deployment pipeline exists yet.
 
-1. **Update environment variables** for production
+Before deploying:
+
+1. **Update environment variables** for the target environment
 2. **Set up Clerk production keys** in your Clerk dashboard
-3. **Configure SendGrid** for production emails
-4. **Set up AWS S3** for file storage
-5. **Build and deploy with Docker**:
-   ```bash
-   docker-compose -f docker-compose.prod.yml up -d
-   ```
+3. **Configure SendGrid** for transactional email (optional until `sendEmail` has callers)
+4. **Set up AWS S3** for file storage (optional until uploads have callers)
 
-### Vercel Deployment
-
-1. **Connect your repository** to Vercel
-2. **Set environment variables** in Vercel dashboard
-3. **Configure Clerk** for production
-4. **Set up SendGrid and AWS S3** for production
-5. **Deploy** - Vercel will automatically build and deploy
+`NEXT_PUBLIC_*` values are inlined at build time, so build one image per environment. Secrets such as `DATABASE_URL`, `CLERK_SECRET_KEY`, and `SENDGRID_API_KEY` belong in the ECS task definition, injected from Secrets Manager or SSM, not baked into the image. For S3 on ECS, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` unset and use the task role.
 
 ## 🧩 Integrations & Tooling
 
@@ -434,11 +447,11 @@ The `.dockerignore` file excludes `.env.local` from being copied into the Docker
 
 ### SendGrid
 - Email sending via [@sendgrid/mail](https://github.com/sendgrid/sendgrid-nodejs)
-- Configure your SendGrid API key in `.env.local` as `SENDGRID_API_KEY`
+- Configure `SENDGRID_API_KEY` in the [environment file for your setup](#-environment-variables)
 
 ### AWS S3
 - File uploads via [@aws-sdk/client-s3](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/clients/client-s3/)
-- Configure your AWS credentials and bucket in `.env.local`
+- Configure your AWS credentials and bucket in the [environment file for your setup](#-environment-variables)
 
 ### ShadCN UI
 - Modern, accessible React UI components from [shadcn/ui](https://ui.shadcn.com/)
@@ -460,7 +473,7 @@ The `.dockerignore` file excludes `.env.local` from being copied into the Docker
 
 ## 📝 License
 
-This project is licensed under the MIT License.
+This repository has no `LICENSE` file, so no license is granted yet. Add one before distributing or reusing the code.
 
 ## 🆘 Support
 
@@ -472,6 +485,10 @@ If you encounter any issues:
 
 ## 🔮 Roadmap
 
+- [ ] Shopping cart, checkout, and order flow
+- [ ] Seller product management (create/update/delete)
+- [ ] Review and rating UI
+- [ ] Clerk-to-database user sync and role enforcement
 - [ ] Payment integration (Stripe/PayPal)
 - [ ] Real-time notifications
 - [ ] Advanced search and filtering
@@ -489,6 +506,4 @@ If you encounter any issues:
 
 ---
 
-Built with ❤️ using Next.js, TypeScript, Prisma, Clerk, and modern web technologies 
-Smoke conflict test 2: line from C.
-Smoke conflict test 2: line from D.
+Built with ❤️ using Next.js, TypeScript, Prisma, Clerk, and modern web technologies
