@@ -3,6 +3,8 @@
 # `--env-file .env.local` (see the README's Docker Environment Variables section).
 
 # Shared build definition so `app` and `migrate` run the same image.
+# Both services set `pull_policy: build`, so Compose always builds this local
+# image instead of pulling a registry image with the same tag.
 x-app-build: &app-build
   context: .
   args:
@@ -39,6 +41,7 @@ services:
   migrate:
     build: *app-build
     image: duck-marketplace-app:dev
+    pull_policy: build
     container_name: duck-migrate
     restart: 'no'
     command: ['bunx', 'prisma', 'migrate', 'deploy']
@@ -56,6 +59,7 @@ services:
   app:
     build: *app-build
     image: duck-marketplace-app:dev
+    pull_policy: build
     container_name: duck-app
     restart: unless-stopped
     ports:
