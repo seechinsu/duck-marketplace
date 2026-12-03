@@ -1,15 +1,34 @@
+# Docker build inputs that must not reach the image.
 Dockerfile
 .dockerignore
-node_modules
-npm-debug.log
+docker-compose.yml
 README.md
+docs
+.github
+
+# Installed dependencies and build output (installed/built inside the image).
+node_modules
+.next
+out
+build
+
+# Test output
+coverage
+*.tsbuildinfo
+
+# Generated Prisma client: `bunx prisma generate` recreates it inside the image.
+# prisma/migrations must stay in the context - `prisma migrate deploy` runs from the image.
+src/generated
+
+# Local env files. env.example is committed and stays available for reference.
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!env.example
+
+# Git and editor metadata
 .git
 .gitignore
-.next
+.git-blame-ignore-revs
+.vscode
+.idea
 .vercel
-*.tsbuildinfo 
