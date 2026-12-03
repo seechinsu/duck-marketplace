@@ -13,7 +13,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'prisma/**/*.test.ts'],
     setupFiles: ['./vitest.setup.ts'],
   },
 });

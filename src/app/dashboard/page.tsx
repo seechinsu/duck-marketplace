@@ -1,11 +1,13 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ShoppingBag as ShoppingBagIcon } from 'lucide-react';
-import { getCurrentUser } from '@/lib/auth/identity';
+import { getCurrentUser, getLiveProfile } from '@/lib/auth/identity';
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) notFound();
+  // Profile edits may not have reached the stored snapshot (webhooks are optional), so read Clerk.
+  const profile = await getLiveProfile(user);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -52,14 +54,20 @@ export default async function DashboardPage() {
               <div className="rounded-lg bg-gray-50 p-6">
                 <h3 className="mb-4 text-lg font-medium text-gray-900">Your Profile</h3>
                 <div className="space-y-3">
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">Name</p>
-                    <p className="text-sm text-gray-900">{user.name ?? 'Not set'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">Email</p>
-                    <p className="text-sm text-gray-900">{user.email ?? 'Not set'}</p>
-                  </div>
+                  {profile ? (
+                    <>
+                      <div>
+                        <p className="text-sm font-medium text-gray-500">Name</p>
+                        <p className="text-sm text-gray-900">{profile.name ?? 'Not set'}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-gray-500">Email</p>
+                        <p className="text-sm text-gray-900">{profile.email ?? 'Not set'}</p>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm text-gray-500">Profile unavailable</p>
+                  )}
                   <div>
                     <p className="text-sm font-medium text-gray-500">User ID</p>
                     <p className="font-mono text-sm text-gray-900">{user.clerkId}</p>
