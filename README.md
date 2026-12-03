@@ -68,15 +68,14 @@ Planned, not built yet:
    docker compose up --build -d
    ```
 
-4. **Run database migrations and seed data**
+   `docker compose up` builds the development image (Bun 1.4.5 on `node:26.13.1-slim`, running `bun run dev`), waits until PostgreSQL reports healthy, and then runs the one-off `migrate` service, which applies the committed migrations with `bunx prisma migrate deploy`. The `app` service starts only after that migration run has completed successfully. Prisma client generation happens during the image build, so there is no manual generate step.
+
+   The containers have no source bind mounts: the image holds a build-time copy of the source, `prisma/schema.prisma`, `prisma/migrations` and the generated client. After pulling or writing new migrations, editing the schema, or changing any other source on the host, run `docker compose up --build -d` again. It rebuilds the image (regenerating the client), re-runs `migrate` with the new migrations and recreates `app`.
+
+   Follow the startup with `docker compose logs -f app` (and `docker compose logs migrate` for the migration run).
+
+4. **Seed the database (optional)**
    ```bash
-   # Generate Prisma client
-   docker compose exec app bunx prisma generate
-
-   # Apply database migrations
-   docker compose exec app bunx prisma migrate deploy
-
-   # Seed the database
    docker compose exec app bun run db:seed
    ```
 
@@ -141,8 +140,10 @@ This project uses Clerk for authentication. To set it up:
    CLERK_SECRET_KEY="sk_test_your-secret-key"
    NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in"
    NEXT_PUBLIC_CLERK_SIGN_UP_URL="/sign-up"
-   NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL="/"
-   NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL="/"
+   NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL="/"
+   NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL="/"
+   # Signs user.created / user.updated / user.deleted webhooks (see /api/webhooks/clerk)
+   CLERK_WEBHOOK_SIGNING_SECRET="whsec_..."
    ```
 
 3. **Customize Authentication**
@@ -370,12 +371,46 @@ That is the command CI runs in `.github/workflows/pr-checks.yml`. The script is 
 
 ## 🐳 Docker Commands
 
-- `docker compose up --build -d` - Build and start all services
-- `docker compose down` - Stop all services
-- `docker compose logs -f app` - View application logs
-- `docker compose exec app bun run db:seed` - Seed database
-- `docker compose exec app bunx prisma generate` - Generate Prisma client
-- `docker compose exec app bunx prisma migrate deploy` - Apply database migrations
+```bash
+# Build the image, apply pending migrations, start the dev server on :3000
+docker compose up --build -d
+
+# Stop the services, keeping the PostgreSQL volume
+docker compose down
+
+# Follow the app logs, or the one-off migration run
+docker compose logs -f app
+docker compose logs migrate
+
+# After new migrations, a schema edit or any other source change on the host:
+# rebuild the image (regenerates the Prisma client), re-run `migrate`, recreate `app`
+docker compose up --build -d
+
+# Re-run `migrate deploy` by hand. It uses the migrations baked into the image,
+# so rebuild first (as above) to pick up new ones.
+docker compose run --rm migrate
+
+# Seed sample data (never automatic)
+docker compose exec app bun run db:seed
+```
+
+The services have no source bind mounts, so `docker compose exec app bunx prisma generate` would only regenerate the client from the schema already baked into the running container. Rebuild and recreate with `docker compose up --build -d` instead.
+
+### Resetting the database
+
+```bash
+# Drop the PostgreSQL volume, rebuild, and re-apply every migration from scratch
+docker compose down -v
+docker compose up --build -d
+
+# Or reset the schema in place, keeping the container and volume
+docker compose exec app bunx prisma migrate reset --force
+
+# Either way, seed again if you want sample data
+docker compose exec app bun run db:seed
+```
+
+Both reset commands destroy all data. `migrate reset` drops the schema and re-applies the migrations baked into the running `app` image, so run `docker compose up --build -d` first if `prisma/migrations` changed on the host. Prisma 7 no longer seeds after `migrate reset`, and `migrate deploy` (which `up` runs) never seeds, so run the seed as a separate step. Neither reset runs automatically: the `migrate` service only ever runs `bunx prisma migrate deploy`, never `migrate reset` or `db push`.
 
 ## 🔧 Environment Variables
 
@@ -394,8 +429,11 @@ NODE_ENV="development"
 # Clerk routing
 NEXT_PUBLIC_CLERK_SIGN_IN_URL="/sign-in"
 NEXT_PUBLIC_CLERK_SIGN_UP_URL="/sign-up"
-NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL="/"
-NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL="/"
+NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL="/"
+NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL="/"
+
+# Clerk webhook (optional): POST /api/webhooks/clerk for user.created, user.updated, user.deleted
+CLERK_WEBHOOK_SIGNING_SECRET=""
 
 # SendGrid (sendEmail throws if the key or sender is missing)
 SENDGRID_API_KEY="your-sendgrid-api-key"
@@ -419,11 +457,11 @@ docker compose --env-file .env.local up --build -d
 
 Use `--env-file .env.local` before the subcommand on subsequent Compose commands as well.
 
-Both files are excluded from the Docker build context by `.dockerignore`. Compose passes the values listed under `environment:` to the containers at runtime and also supplies the Clerk publishable key as a build argument. The app container uses the `DATABASE_URL` set in `docker-compose.yml`, which points to the `postgres` service rather than `localhost`.
+Both files are excluded from the Docker build context by `.dockerignore` (`env.example` is not). Compose passes every variable the app validates in `src/env.ts`, under the same names as `env.example`, to the `app` container at runtime and also supplies `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` as a build argument. The list lives in the `environment:` block of the `app` service in `docker-compose.yml`. Empty values are treated as unset, so optional variables such as `CLERK_WEBHOOK_SIGNING_SECRET` can stay blank. The one-off `migrate` service only needs `DATABASE_URL`. That URL points at the `postgres` service rather than `localhost`.
 
 ## 🚀 Deployment
 
-Production hosting is AWS ECS running the Docker image (architecture decision in `docs/modernization-audit.md`, decisions 4 and 8). The `Dockerfile` in this repository is still the development image (base `node:26-slim`, runs `bun run dev`). The production image, health route, and graceful shutdown are planned in step S8 of `docs/modernization-audit.md` (section 8.3), and no deployment pipeline exists yet.
+Production hosting is AWS ECS running the Docker image (architecture decision in `docs/modernization-audit.md`, decisions 4 and 8). The `Dockerfile` in this repository is still the development image (base `node:26.13.1-slim` from `.nvmrc`, runs `bun run dev`). The production image, health route, and graceful shutdown are planned in step S8 of `docs/modernization-audit.md` (section 8.3), and no deployment pipeline exists yet.
 
 Before deploying:
 
