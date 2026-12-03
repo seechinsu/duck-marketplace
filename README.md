@@ -70,6 +70,8 @@ Planned, not built yet:
 
    `docker compose up` builds the development image (Bun 1.4.5 on `node:26.13.1-slim`, running `bun run dev`), waits until PostgreSQL reports healthy, and then runs the one-off `migrate` service, which applies the committed migrations with `bunx prisma migrate deploy`. The `app` service starts only after that migration run has completed successfully. Prisma client generation happens during the image build, so there is no manual generate step.
 
+   The containers have no source bind mounts: the image holds a build-time copy of the source, `prisma/schema.prisma`, `prisma/migrations` and the generated client. After pulling or writing new migrations, editing the schema, or changing any other source on the host, run `docker compose up --build -d` again. It rebuilds the image (regenerating the client), re-runs `migrate` with the new migrations and recreates `app`.
+
    Follow the startup with `docker compose logs -f app` (and `docker compose logs migrate` for the migration run).
 
 4. **Seed the database (optional)**
@@ -380,15 +382,19 @@ docker compose down
 docker compose logs -f app
 docker compose logs migrate
 
-# Apply migrations by hand (the `migrate` service normally does this on `up`)
+# After new migrations, a schema edit or any other source change on the host:
+# rebuild the image (regenerates the Prisma client), re-run `migrate`, recreate `app`
+docker compose up --build -d
+
+# Re-run `migrate deploy` by hand. It uses the migrations baked into the image,
+# so rebuild first (as above) to pick up new ones.
 docker compose run --rm migrate
 
-# Regenerate the Prisma client after a schema change (the image builds it once)
-docker compose exec app bunx prisma generate
-
-# Seed sample data
+# Seed sample data (never automatic)
 docker compose exec app bun run db:seed
 ```
+
+The services have no source bind mounts, so `docker compose exec app bunx prisma generate` would only regenerate the client from the schema already baked into the running container. Rebuild and recreate with `docker compose up --build -d` instead.
 
 ### Resetting the database
 
@@ -399,9 +405,12 @@ docker compose up --build -d
 
 # Or reset the schema in place, keeping the container and volume
 docker compose exec app bunx prisma migrate reset --force
+
+# Either way, seed again if you want sample data
+docker compose exec app bun run db:seed
 ```
 
-Both commands destroy all data. `migrate reset` drops the schema, re-applies the migrations in `prisma/migrations` and runs the seed configured in `prisma.config.ts`. Neither runs automatically: the `migrate` service only ever runs `bunx prisma migrate deploy`, never `migrate reset` or `db push`.
+Both reset commands destroy all data. `migrate reset` drops the schema and re-applies the migrations baked into the running `app` image, so run `docker compose up --build -d` first if `prisma/migrations` changed on the host. Prisma 7 no longer seeds after `migrate reset`, and `migrate deploy` (which `up` runs) never seeds, so run the seed as a separate step. Neither reset runs automatically: the `migrate` service only ever runs `bunx prisma migrate deploy`, never `migrate reset` or `db push`.
 
 ## 🔧 Environment Variables
 

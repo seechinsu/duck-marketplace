@@ -22,8 +22,10 @@ services:
       - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # Probe TCP, not the Unix socket: while initializing a fresh volume the entrypoint runs
+    # a temporary socket-only server, which a socket probe would already report as ready.
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U duck_user -d duck_marketplace']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432 -U duck_user -d duck_marketplace']
       interval: 5s
       timeout: 5s
       retries: 10

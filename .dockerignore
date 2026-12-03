@@ -20,9 +20,11 @@ coverage
 # prisma/migrations must stay in the context - `prisma migrate deploy` runs from the image.
 src/generated
 
-# Local env files. env.example is committed and stays available for reference.
-.env
-.env.*
+# Local env files (.env, .env.local, .envrc, .env-backup, ...) at any depth, so
+# `COPY . .` never bakes credentials into the image. The committed env.example does not
+# match these patterns; the exception below keeps it in the context explicitly.
+.env*
+**/.env*
 !env.example
 
 # Git and editor metadata
