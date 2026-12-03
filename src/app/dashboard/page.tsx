@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ShoppingBag as ShoppingBagIcon } from 'lucide-react';
-import { getCurrentUser } from '@/lib/identity';
+import { getCurrentUser } from '@/lib/auth/identity';
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();

@@ -2,7 +2,7 @@ import { verifyWebhook, type WebhookEvent } from '@clerk/nextjs/webhooks';
 import type { NextRequest } from 'next/server';
 import { env } from '@/env';
 import { prisma } from '@/lib/db';
-import { clerkProfile } from '@/lib/identity';
+import { clerkProfile } from '@/lib/auth/identity';
 
 export async function POST(request: NextRequest) {
   const signingSecret = env.CLERK_WEBHOOK_SIGNING_SECRET;

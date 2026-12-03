@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
-import { getCurrentUser } from '@/lib/identity';
+import { getCurrentUser } from '@/lib/auth/identity';
 
 export async function GET() {
   const identity = await getCurrentUser();
