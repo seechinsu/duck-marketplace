@@ -354,7 +354,7 @@ One PR per step.
 
 ## 10. Open items
 
-- S13 pilot gate (section 8.3): if any check fails on Bun, production stays on the Node 26 fallback until the issue is fixed upstream or worked around.
+- S13 pilot gate (section 8.3): [local Bun results](bun-pilot.md) passed for dev/build/start, Prisma relations and a transaction, GraphQL, anonymous authorization, Suspense streaming, sharp image optimization and three clean standalone builds. No `CLIENT_HOOK_DYNAMIC` was observed. The gate remains open pending live Clerk sign-in/sign-up and authenticated API/proxy checks, an S3 upload and a SendGrid sandbox send. The owner must also add the non-required `node-fallback` CI job from the S13 PR description. Keep Node 26 as the production fallback if a gate check fails.
 - ECS deployment pipeline (ECR repository, task definition and service, IaC choice, GitHub Actions deploy, environments) is not yet scoped. S8 only makes the image ECS-ready.
 - `NEXT_PUBLIC_*` build-time inlining vs one image promoted across environments: decide in S8.
 - CI secrets: next build and Clerk likely need NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY (and CLERK_SECRET_KEY for runtime tests) as repo secrets; not yet provided. Until then CI uses placeholder keys where the build allows.
