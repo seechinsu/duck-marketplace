@@ -30,7 +30,14 @@ it.each(['/dashboard', '/dashboard/activity', '/user-profile', '/user-profile/se
   },
 );
 
-it.each(['/sign-in', '/sign-up', '/api/webhooks/clerk'])('leaves %s public', async (path) => {
-  await request(path);
-  expect(protect).not.toHaveBeenCalled();
+it.each(['/sign-in', '/sign-up', '/api/webhooks/clerk', '/api/health-check.test'])(
+  'leaves %s public',
+  async (path) => {
+    await request(path);
+    expect(protect).not.toHaveBeenCalled();
+  },
+);
+
+it.each(['/api/health', '/api/health?ready=1', '/api/health/'])('skips Clerk at %s', (url) => {
+  expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
 });

@@ -10,6 +10,9 @@ x-app-build: &app-build
   args:
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
 
+# Both app and migrate connect to the Compose service with the same dev credentials.
+x-database-url: &database-url postgresql://${POSTGRES_USER:-duck_user}:${POSTGRES_PASSWORD:-duck_password}@postgres:5432/${POSTGRES_DB:-duck_marketplace}?connect_timeout=300
+
 services:
   # PostgreSQL Database
   postgres:
@@ -17,17 +20,17 @@ services:
     container_name: duck-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: duck_marketplace
-      POSTGRES_USER: duck_user
-      POSTGRES_PASSWORD: duck_password
+      POSTGRES_DB: ${POSTGRES_DB:-duck_marketplace}
+      POSTGRES_USER: ${POSTGRES_USER:-duck_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-duck_password}
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     # Probe TCP, not the Unix socket: while initializing a fresh volume the entrypoint runs
     # a temporary socket-only server, which a socket probe would already report as ready.
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432 -U duck_user -d duck_marketplace']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -48,7 +51,7 @@ services:
     # `prisma migrate deploy` reads its datasource through prisma.config.ts, so it
     # only needs DATABASE_URL.
     environment:
-      DATABASE_URL: postgresql://duck_user:duck_password@postgres:5432/duck_marketplace?connect_timeout=300
+      DATABASE_URL: *database-url
     depends_on:
       postgres:
         condition: service_healthy
@@ -68,7 +71,7 @@ services:
     # Empty values are treated as unset by src/env.ts, so optional ones can stay blank.
     environment:
       # Database (the app talks to the postgres service, not to localhost)
-      DATABASE_URL: postgresql://duck_user:duck_password@postgres:5432/duck_marketplace?connect_timeout=300
+      DATABASE_URL: *database-url
 
       # Clerk authentication
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
