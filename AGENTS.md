@@ -30,7 +30,8 @@ duck-marketplace/
 | Products domain | `src/features/products/` | `schemas.ts` (zod 4), `dto.ts`, `queries.ts` (`listProducts`, `getProductBySlug`), `mutations.ts` (`createProduct`), `actions.ts` (Server Actions), `components/ProductCard.tsx` |
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, use shared helpers in `src/lib/http.ts` (`jsonOk`, `jsonError`, `parseJsonBody`, `zodFieldErrors`) |
 | Auth (server) | `src/lib/auth/identity.ts` | `getCurrentUser()`, `getLiveProfile()`, `hasRole(...roles)` (live Clerk metadata); Clerk cutover runbook: `docs/clerk-cutover.md` |
-| Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
+| Auth (client) | `src/components/AuthStatus.tsx` | Clerk sign-in/profile controls (`'use client'`; `src/app/error.tsx` is also a client boundary) |
+| Site chrome | `src/components/site/` | reusable server `SiteHeader`, `SiteFooter`, and `InfoPageLayout` (ready for products pages to adopt) |
 | UI primitives | `src/components/ui/` | Tailwind 4 / React 19 shadcn primitives; CSS-first theme in `src/app/globals.css`; add via `bunx shadcn@latest add <name>` (new-york style) |
 | Seed data | `prisma/seed.ts` | own PrismaClient (fine: runs outside Next) |
 | Env vars | `src/env.ts` | validated with zod; import `{ env }` from '@/env' in server code. Template: `env.example`; Compose reads host `.env.local`, injects at runtime |
@@ -94,3 +95,9 @@ bun run test                                  # Vitest 5 on Bun (bun --bun vites
 - **Migrations:** committed; baseline is `prisma/migrations/0_init`; the second, `*_data_integrity`, adds soft delete, Restrict FKs, indexes, `OrderItem.productName` and CHECK constraints (CHECKs exist only in SQL; `migrate diff` ignores them). Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need Prisma `migrate resolve --applied 0_init` once.
 - **Docker:** `docker compose up` uses the `node:26.13.1-slim` dev image (runs `bun run dev`); `Dockerfile.prod` builds the Bun standalone `runner`, Node rollback `node-runner` and one-off `migrator`. See `docs/deploy-ecs.md`.
 - `next.config.js` image hosts: `localhost`, `images.unsplash.com` only.
+
+## S12 home and site chrome
+
+Home category tiles use `/products?category=<slug>`. Static pages exist for `/about`, `/contact`, `/help`, `/shipping`, and `/returns`; unsupported `/blog`, `/newsletter`, and `/social` footer links were removed.
+
+- **Audit status (S12 non-product):** D8 (home only: removed unused `auth()`/`currentUser()` from `src/app/page.tsx`), D9 (home and footer links fixed), D18 (home: removed the non-filtering search box; working search is on `/products`, valid heading order, `aria-hidden` decorative icons/emoji), R7 (root `not-found.tsx`, `error.tsx`, `loading.tsx`, per-route `metadata` on home/static/not-found routes, duplicate Inter rule removed from `src/app/globals.css`), R8 (home decomposed into `src/components/site/` and `src/app/_components/`).
