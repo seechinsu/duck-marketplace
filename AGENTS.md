@@ -29,7 +29,8 @@ duck-marketplace/
 | Data model | `prisma/schema.prisma` | 8 models; soft delete (`deletedAt`) on User/Product; history FKs Restrict; owned leaf rows Cascade; tables mapped plural (`@@map`) |
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, return `NextResponse.json(..., { status })` |
 | Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline |
-| Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
+| Auth (client) | `src/components/AuthStatus.tsx` | Clerk sign-in/profile controls (`'use client'`; `src/app/error.tsx` is also a client boundary) |
+| Site chrome | `src/components/site/` | reusable server `SiteHeader`, `SiteFooter`, and `InfoPageLayout` (ready for products pages to adopt) |
 | UI primitives | `src/components/ui/` | Tailwind 4 / React 19 shadcn primitives; CSS-first theme in `src/app/globals.css`; add via `bunx shadcn@latest add <name>` (new-york style) |
 | Seed data | `prisma/seed.ts` | own PrismaClient (fine: runs outside Next) |
 | Env vars | `src/env.ts` | validated with zod; import `{ env }` from '@/env' in server code. Template: `env.example`; Compose reads host `.env.local`, injects at runtime |
@@ -89,7 +90,8 @@ bun run test                                  # Vitest 5 on Bun (bun --bun vites
 - **Env at build:** `next.config.ts` imports `src/env.ts`, so `next build` and `next typegen` (typecheck) fail without `DATABASE_URL`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. CI sets placeholders at job level; `SKIP_ENV_VALIDATION=1` bypasses.
 - **CI:** runs bun install, prisma generate, lint, typecheck, test and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
 - **Migrations:** committed; baseline is `prisma/migrations/0_init`; the second, `*_data_integrity`, adds soft delete, Restrict FKs, indexes, `OrderItem.productName` and CHECK constraints (CHECKs exist only in SQL; `migrate diff` ignores them). Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx prisma migrate resolve --applied 0_init` once.
-- **Dead links:** `/product/[slug]` and `/category/[slug]` are linked from pages but have no routes.
+- **Dead links:** `/category/[slug]` and footer dead links are resolved (home categories link to `/products?category=<slug>`, static pages exist for `/about`, `/contact`, `/help`, `/shipping`, `/returns`, and `/blog`, `/newsletter`, `/social` were removed). `/product/[slug]` remains linked from products pages until the products S12 PR.
+- **Audit status (S12 non-product):** D8 (home only: removed unused `auth()`/`currentUser()` from `src/app/page.tsx`), D9 (home + footer resolved; `/product/[slug]` and product/dashboard buttons remain for the products/dashboard PRs), D18 (home: labeled search form, valid heading order, `aria-hidden` decorative icons/emoji), R7 (root `not-found.tsx`, `error.tsx`, `loading.tsx`, per-route `metadata` on home/static/not-found routes, duplicate Inter rule removed from `src/app/globals.css`), R8 (home decomposed into `src/components/site/` and `src/app/_components/`).
 - **Docker:** `node:26-slim` dev image with Bun installs (runs `bun run dev`); production image in S8.
 - `next.config.js` image hosts: `localhost`, `images.unsplash.com` only.
 - `NEXTAUTH_*`, `JWT_SECRET` remain only in docker-compose.yml until S8; nothing reads them.
