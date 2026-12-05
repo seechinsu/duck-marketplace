@@ -3,7 +3,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import AuthStatus from '@/components/AuthStatus';
+import { SiteFooter } from '@/components/site/SiteFooter';
+import { SiteHeader } from '@/components/site/SiteHeader';
 import { RatingStars } from '@/features/products/components/ProductCard';
 import {
   formatDecimalPrice,
@@ -38,21 +39,9 @@ export default async function ProductDetailPage({ params }: Props) {
   const categoryHref = `/products?category=${encodeURIComponent(category.slug)}`;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b bg-white">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
-          <Link href="/" className="text-2xl font-bold text-primary-600">
-            🦆 Duck Marketplace
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/products" className="text-sm font-medium text-gray-700">
-              Products
-            </Link>
-            <AuthStatus />
-          </nav>
-        </div>
-      </header>
-      <main className="mx-auto max-w-7xl px-4 py-8">
+    <div className="flex min-h-screen flex-col bg-gray-50">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">
         <div className="grid grid-cols-1 gap-8 rounded-lg border bg-white p-6 lg:grid-cols-2">
           <div className="relative aspect-square overflow-hidden rounded-lg bg-gray-100">
             {img ? (
@@ -125,6 +114,7 @@ export default async function ProductDetailPage({ params }: Props) {
           )}
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }
