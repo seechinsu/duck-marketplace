@@ -27,7 +27,7 @@ duck-marketplace/
 |------|----------|-------|
 | DB access | `src/lib/db.ts` | import `{ prisma }` from `@/lib/db`; never `new PrismaClient()` in app code. Client is generated into `src/generated/prisma` (gitignored; run `bun run db:generate`); types import from `@/generated/prisma/client`. Seed is configured in `prisma.config.ts` |
 | Data model | `prisma/schema.prisma` | 8 models; soft delete (`deletedAt`) on User/Product; history FKs Restrict; owned leaf rows Cascade; tables mapped plural (`@@map`) |
-| Products domain | `src/features/products/` | `schemas.ts` (zod 4), `dto.ts`, `queries.ts` (`listProducts`), `mutations.ts` (`createProduct`), `actions.ts` (Server Actions) |
+| Products domain | `src/features/products/` | `schemas.ts` (zod 4), `dto.ts`, `queries.ts` (`listProducts`, `getProductBySlug`), `mutations.ts` (`createProduct`), `actions.ts` (Server Actions), `components/ProductCard.tsx` |
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, use shared helpers in `src/lib/http.ts` (`jsonOk`, `jsonError`, `parseJsonBody`, `zodFieldErrors`) |
 | Auth (server) | `src/lib/auth/identity.ts` | `getCurrentUser()`, `getLiveProfile()`, `hasRole(...roles)` (live Clerk metadata); Clerk cutover runbook: `docs/clerk-cutover.md` |
 | Auth (client) | `src/components/AuthStatus.tsx` | Clerk sign-in/profile controls (`'use client'`; `src/app/error.tsx` is also a client boundary) |
@@ -45,13 +45,14 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 | `cn` | fn | `src/lib/utils.ts:4` | 3 | clsx + tailwind-merge, used by ui primitives |
 | `AuthStatus` | client component | `src/components/AuthStatus.tsx` | 2 | Clerk sign-in/profile controls (home, products) |
 | `schema` | Yoga schema | `src/graphql/schema.ts` | 1 | consumed by `api/graphql/route.ts` |
-| `listProducts`, `createProduct` | fn | `src/features/products/{queries,mutations}.ts` | 3 | shared products DAL (server-only, narrow select, DTOs, Clerk SELLER/ADMIN auth) |
+| `listProducts`, `getProductBySlug`, `createProduct` | fn | `src/features/products/{queries,mutations}.ts` | 4 | shared products DAL (server-only, narrow select, DTOs, Clerk SELLER/ADMIN auth) |
 | `jsonOk`, `jsonError`, `parseJsonBody` | fn | `src/lib/http.ts` | 3 | shared route response, JSON parsing, and Zod error helpers |
 | `GET`/`POST` | route | `src/app/api/products/route.ts` | - | zod-validated list + SELLER/ADMIN create product (201/400/401/403/409) |
 | `GET`/`POST` | route | `src/app/api/protected/route.ts` | - | Clerk-gated example (401/200 GET, zod-validated POST) |
 | `RootLayout` | layout | `src/app/layout.tsx` | - | `ClerkProvider`, Inter font, globals.css |
-| `ProductsPage` | server page | `src/app/products/page.tsx` | - | validated `searchParams` -> `listProducts`, search form, `<Link>` pagination |
-| `ProductCard` | component | `src/components/ProductCard.tsx` | 0 | unused; products page inlines its own card |
+| `ProductsPage` | server page | `src/app/products/page.tsx` | - | validated `searchParams` -> `listProducts`, decomposed into `_components/`, per-route metadata, `loading.tsx` |
+| `ProductDetailPage` | server page | `src/app/product/[slug]/page.tsx` | - | active product detail via `getProductBySlug`, `generateMetadata`, `loading.tsx`, `not-found.tsx` |
+| `ProductCard` | server component | `src/features/products/components/ProductCard.tsx` | 1 | consolidated card taking `ProductListItemDto`, accessible ratings, formatted decimal price |
 | `uploadToS3`, `createPresignedUploadUrl`, `sendEmail` | fn | `src/lib/{s3,sendgrid}.ts` | 0 | server-only, lazy clients, no callers yet |
 
 ## CONVENTIONS

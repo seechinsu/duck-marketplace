@@ -100,4 +100,14 @@ describe('DashboardPage', () => {
     await expect(DashboardPage()).rejects.toThrow('NEXT_NOT_FOUND');
     expect(currentUser).not.toHaveBeenCalled();
   });
+
+  it('links Manage Profile to /user-profile and disables View Orders as coming soon', async () => {
+    render(await DashboardPage());
+
+    expect(screen.getByRole('link', { name: 'Manage Profile' })).toHaveAttribute(
+      'href',
+      '/user-profile',
+    );
+    expect(screen.getByRole('button', { name: /view orders.*coming soon/i })).toBeDisabled();
+  });
 });

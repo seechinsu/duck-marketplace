@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import ProductDetailPage, { generateMetadata } from '@/app/product/[slug]/page';
+import Pagination from '@/app/products/_components/Pagination';
+import { Prisma } from '@/generated/prisma/client';
+import ProductCard from './components/ProductCard';
+import type { ProductListItemDto } from './dto';
+
+const { findFirst, notFound } = vi.hoisted(() => ({
+  findFirst: vi.fn(),
+  notFound: vi.fn(() => {
+    throw new Error('NEXT_NOT_FOUND');
+  }),
+}));
+vi.mock('@/lib/db', () => ({ prisma: { product: { findFirst } } }));
+vi.mock('next/navigation', () => ({ notFound }));
+vi.mock('@/components/AuthStatus', () => ({ default: () => <div /> }));
+
+const now = new Date('2026-12-01T12:00:00.000Z');
+const cardProduct: ProductListItemDto = {
+  id: 'prod-1',
+  name: 'Classic Rubber Duck',
+  slug: 'classic-rubber-duck',
+  description: 'Bath duck.',
+  price: '19.5',
+  images: ['https://images.unsplash.com/photo-1?w=400'],
+  stock: 5,
+  sku: 'DUCK-001',
+  createdAt: now.toISOString(),
+  seller: { id: 's1', name: 'Mallard Goods' },
+  category: { name: 'Bath Toys', slug: 'bath-toys' },
+  reviews: { average: 4.2, count: 12 },
+};
+const detailRow = {
+  ...cardProduct,
+  price: new Prisma.Decimal('49.95'),
+  isActive: true,
+  sellerId: 's1',
+  categoryId: 'c1',
+  createdAt: now,
+  updatedAt: now,
+  reviews: [
+    {
+      id: 'r1',
+      rating: 5,
+      comment: 'Shiny duck.',
+      createdAt: now,
+      user: { id: 'u1', name: 'Alex' },
+    },
+  ],
+};
+const link = (name: string) => screen.getByRole('link', { name });
+const slugParams = (slug: string) => ({ params: Promise.resolve({ slug }) });
+
+beforeEach(() => vi.resetAllMocks());
+afterEach(() => cleanup());
+
+describe('ProductCard', () => {
+  it('renders accessible rating, hidden stars, formatted price, image, and links', () => {
+    const { container } = render(<ProductCard product={cardProduct} />);
+    expect(screen.getByText('Rated 4.2 out of 5 from 12 reviews')).toBeInTheDocument();
+    container
+      .querySelectorAll('svg')
+      .forEach((s) => expect(s).toHaveAttribute('aria-hidden', 'true'));
+    expect(screen.getByText('$19.50')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Classic Rubber Duck' })).toBeInTheDocument();
+    screen
+      .getAllByRole('link')
+      .forEach((l) => expect(l).toHaveAttribute('href', '/product/classic-rubber-duck'));
+    expect(screen.queryByRole('button', { name: /add to cart/i })).not.toBeInTheDocument();
+  });
+
+  it('uses placeholder for disallowed image host and zero reviews', () => {
+    render(
+      <ProductCard
+        product={{
+          ...cardProduct,
+          images: ['https://evil.example/a.jpg'],
+          reviews: { average: null, count: 0 },
+        }}
+      />,
+    );
+    expect(screen.getByText('No reviews yet')).toBeInTheDocument();
+    expect(screen.getByText('No image available')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});
+
+describe('Pagination', () => {
+  it('preserves search, category, and limit in hrefs and hides single page', () => {
+    render(
+      <Pagination page={2} totalPages={3} search="rubber duck" category="bath-toys" limit={24} />,
+    );
+    const qs = 'limit=24&search=rubber+duck&category=bath-toys';
+    expect(link('Previous')).toHaveAttribute('href', `/products?${qs}`);
+    expect(link('1')).toHaveAttribute('href', `/products?${qs}`);
+    expect(link('2')).toHaveAttribute('aria-current', 'page');
+    expect(link('Next')).toHaveAttribute('href', `/products?page=3&${qs}`);
+    cleanup();
+    expect(render(<Pagination page={1} totalPages={1} />).container).toBeEmptyDOMElement();
+  });
+});
+
+describe('ProductDetailPage', () => {
+  it('calls notFound when the product is missing', async () => {
+    findFirst.mockResolvedValue(null);
+    await expect(ProductDetailPage(slugParams('missing'))).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(notFound).toHaveBeenCalledOnce();
+  });
+
+  it('renders details, category link, review list, image/placeholder, and metadata', async () => {
+    findFirst.mockResolvedValueOnce(detailRow);
+    render(await ProductDetailPage(slugParams('classic-rubber-duck')));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Classic Rubber Duck' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('$49.95')).toBeInTheDocument();
+    expect(screen.getByText('5 in stock')).toBeInTheDocument();
+    expect(screen.getByText('Mallard Goods')).toBeInTheDocument();
+    expect(screen.getByText('Rated 5.0 out of 5 from 1 review')).toBeInTheDocument();
+    expect(screen.getByText('Shiny duck.')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Classic Rubber Duck' })).toBeInTheDocument();
+    expect(link('Bath Toys')).toHaveAttribute('href', '/products?category=bath-toys');
+    expect(screen.getByRole('button', { name: /coming soon/i })).toBeDisabled();
+
+    cleanup();
+    findFirst.mockResolvedValueOnce({ ...detailRow, images: ['https://evil.example/a.png'] });
+    render(await ProductDetailPage(slugParams('classic-rubber-duck')));
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByText('No image available')).toBeInTheDocument();
+
+    findFirst.mockResolvedValueOnce(detailRow);
+    expect(await generateMetadata(slugParams('classic-rubber-duck'))).toEqual({
+      title: { absolute: 'Classic Rubber Duck | Duck Marketplace' },
+      description: 'Bath duck.',
+    });
+  });
+});
