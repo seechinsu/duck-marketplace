@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-linear-to-br from-primary-50 to-primary-100">
-      <SiteHeader showSearch />
+      <SiteHeader />
       <main className="flex-1">
         <Hero />
         <Categories />

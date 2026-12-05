@@ -33,16 +33,11 @@ describe('App routes', () => {
     spy.mockRestore();
   });
 
-  it('renders HomePage with valid heading order, labeled search, category links, and one feature section', () => {
+  it('renders HomePage with valid heading order, category links, and one feature section', () => {
     render(<HomePage />);
     const levels = screen.getAllByRole('heading').map((el) => Number(el.tagName.slice(1)));
     expect(levels[0]).toBe(1);
     expect(levels.every((lvl, i) => i === 0 || lvl - levels[i - 1] <= 1)).toBe(true);
-    // The products route and GET /api/products read `?search=`; the form must submit it by GET.
-    const searchbox = screen.getByRole('searchbox', { name: /search products/i });
-    expect(searchbox).toHaveAttribute('name', 'search');
-    expect(searchbox.closest('form')).toHaveAttribute('action', '/products');
-    expect(searchbox.closest('form')).toHaveAttribute('method', 'get');
     const electronics = screen.getByRole('link', { name: 'Electronics' });
     expect(electronics).toHaveAttribute('href', '/products?category=electronics');
     expect(screen.getAllByRole('heading', { name: /secure shopping/i })).toHaveLength(1);
