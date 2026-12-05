@@ -28,7 +28,7 @@ duck-marketplace/
 | DB access | `src/lib/db.ts` | import `{ prisma }` from `@/lib/db`; never `new PrismaClient()` in app code. Client is generated into `src/generated/prisma` (gitignored; run `bun run db:generate`); types import from `@/generated/prisma/client`. Seed is configured in `prisma.config.ts` |
 | Data model | `prisma/schema.prisma` | 8 models; soft delete (`deletedAt`) on User/Product; history FKs Restrict; owned leaf rows Cascade; tables mapped plural (`@@map`) |
 | REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, return `NextResponse.json(..., { status })` |
-| Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline |
+| Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline; Clerk cutover runbook: `docs/clerk-cutover.md` |
 | Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
 | UI primitives | `src/components/ui/` | Tailwind 4 / React 19 shadcn primitives; CSS-first theme in `src/app/globals.css`; add via `bunx shadcn@latest add <name>` (new-york style) |
 | Seed data | `prisma/seed.ts` | own PrismaClient (fine: runs outside Next) |
