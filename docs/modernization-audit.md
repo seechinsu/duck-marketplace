@@ -181,8 +181,8 @@ Checked against the npm registry on 2026-11-29.
 | D5 | High | schema.prisma:63,65,83,97,99,113,115,134,145,147 | Every relation is onDelete: Cascade: deleting a user deletes their orders; deleting a product or category deletes order items, erasing purchase history. | Restrict deletes of referenced users/products/categories or soft-delete; snapshot product name and price on OrderItem. | S10 |
 | D6 | Medium | src/app/products/page.tsx:18-27, 62-67, 164-190 | The products page ignores searchParams: findMany with no where/skip/take loads every product incl. inactive ones, every review and the full seller row (incl. the password hash, server-side only). The search box has no form; pagination is plain <a> links to a page that never paginates. | Validated searchParams -> filtered, paginated query with narrow select; working search form; <Link> + URLSearchParams. | S11 (done) |
 | D7 | Medium | route.ts:58-66,115; src/types/index.ts:21-60 | Prisma Decimal/Date returned raw via NextResponse.json (Decimal serializes as a string, Date as ISO) while types/index.ts declares price: number and Date: a broken API contract. | Explicit DTOs: money as a decimal string, dates as ISO strings. | S11 (done) |
-| D8 | Medium | src/app/page.tsx:11-14; src/app/products/page.tsx:14-15 | auth()/currentUser() results are unused on public pages: forces dynamic rendering plus a Clerk API call per request. | Remove; make catalog rendering/caching intentional. | S12 |
-| D9 | Medium | products/page.tsx:93,102; src/components/ProductCard.tsx:29,41; src/app/page.tsx:143-146, 205-222; products/page.tsx:148-153; ProductCard.tsx:85-90; src/app/dashboard/page.tsx:94-99 | Dead links: /product/[slug], /category/[slug], and 8 footer pages (/about /contact /help /shipping /returns /blog /newsletter /social) have no routes. Add to Cart / View Orders / Manage Profile buttons do nothing. | Build the routes or remove links; hide inert controls until flows exist. | S12 (products & dashboard done) |
+| D8 | Medium | src/app/page.tsx:11-14; src/app/products/page.tsx:14-15 | auth()/currentUser() results are unused on public pages: forces dynamic rendering plus a Clerk API call per request. | Remove; make catalog rendering/caching intentional. | S12 (done) |
+| D9 | Medium | products/page.tsx:93,102; src/components/ProductCard.tsx:29,41; src/app/page.tsx:143-146, 205-222; products/page.tsx:148-153; ProductCard.tsx:85-90; src/app/dashboard/page.tsx:94-99 | Dead links: /product/[slug], /category/[slug], and 8 footer pages (/about /contact /help /shipping /returns /blog /newsletter /social) have no routes. Add to Cart / View Orders / Manage Profile buttons do nothing. | Build the routes or remove links; hide inert controls until flows exist. | S12 (done) |
 | D10 | Medium | schema.prisma (models Product, Order, OrderItem, Address, WishlistItem) | No @@index: Product.sellerId/categoryId and the isActive+createdAt list path, Order.userId/status, OrderItem.orderId/productId, Address.userId, WishlistItem.productId are unindexed. | Add indexes matched to query patterns; check with EXPLAIN. | S10 |
 | D11 | Medium | schema.prisma:52 (price), 54 (stock), 106 (Review.rating) | No DB constraints: price>=0, stock>=0, rating 1-5. | Boundary validation plus CHECK constraints in a migration. | S10 |
 | D12 | High | Dockerfile:1-2, 10-11, 23-25 | Image is node:18-bullseye (EOL), installs unpinned pnpm, runs `pnpm run dev` (dev server) as root in a single stage. | Multi-stage build on oven/bun 1.4.5 (Debian/glibc), Bun runtime, non-root, ECS-ready (section 8.3); a Node 26 runner stage stays as the fallback. | S8 |
@@ -191,7 +191,7 @@ Checked against the npm registry on 2026-11-29.
 | D15 | Low | src/lib/s3.ts:3-28; src/lib/sendgrid.ts:1-23 | Missing credentials silently become ''; caller-controlled S3 Key/ContentType; email HTML sent unescaped (no callers yet; no public ACL is set). | Validated env, lazy clients, server-generated keys, size/type limits, escaped templates. | S6 |
 | D16 | Low | src/app/api/graphql/route.ts:5-16; src/graphql/schema.ts:4-15 | Public GraphQL endpoint with no explicit graphiql/introspection policy (schema only exposes Query.hello today). | graphiql false + useDisableIntrospection in prod; auth in context before adding real resolvers. | S6 |
 | D17 | Low | prisma/seed.ts:9-46 | Seed creates known passwords (admin123/seller123/user123) for users who have no Clerk accounts; not transactional; `update: {}` leaves stale rows. | Rework the seed for the clerkId model; dev-only; idempotent updates. | S9 |
-| D18 | Low | src/app/page.tsx:31-35; products/page.tsx:62-67, 113-127, 57/103 | Accessibility: search inputs have no labels; star ratings are not announced to screen readers; heading level skips h2. | Labels (sr-only), "Rated X out of 5 from N reviews", aria-hidden stars, heading order. | S12 (products done) |
+| D18 | Low | src/app/page.tsx:31-35; products/page.tsx:62-67, 113-127, 57/103 | Accessibility: search inputs have no labels; star ratings are not announced to screen readers; heading level skips h2. | Labels (sr-only), "Rated X out of 5 from N reviews", aria-hidden stars, heading order. | S12 (done) |
 
 ## 6. Tooling and infrastructure issues
 
@@ -209,8 +209,8 @@ Checked against the npm registry on 2026-11-29.
 | T10 | next.config.js:3-5 | images.domains (deprecated); no output: 'standalone'. | remotePatterns (S2); standalone (S8). | S2/S8 |
 | T11 | components.json:18; tailwind.config.ts:3-9 | hooks alias points to nonexistent src/hooks; content globs include src/pages. | Fixed by the Tailwind 4/shadcn migration. | S5 |
 | T12 | package.json:17; README.md:452 | `format` = prettier --write . and the README tells contributors to run it. | Add format:check for CI and docs. | S2 |
-| T13 | README.md:20, 29, 34-35, 290-294, 395-404, 437-444, 455-457 | README claims Jest tests, RHF+Zod, Airbnb lint, an api/auth route, docker-compose.prod.yml and an MIT license; none exist. | Rewrite the README to match reality. | S12 |
-| T14 | repo root | Missing .editorconfig, dependency-update bot config, CODEOWNERS, PR template, LICENSE. | Add Dependabot (npm + github-actions, weekly) in S0; the rest in S12 as desired. | S0/S12 |
+| T13 | README.md:20, 29, 34-35, 290-294, 395-404, 437-444, 455-457 | README claims Jest tests, RHF+Zod, Airbnb lint, an api/auth route, docker-compose.prod.yml and an MIT license; none exist. | Rewrite the README to match reality. | S12 (done) |
+| T14 | repo root | Missing .editorconfig, dependency-update bot config, CODEOWNERS, PR template, LICENSE. | Add Dependabot (npm + github-actions, weekly) in S0; the rest in S12 as desired. | S0 (Dependabot done); optional hygiene open |
 
 ## 7. Architecture and organization opportunities
 
@@ -220,8 +220,8 @@ Checked against the npm registry on 2026-11-29.
 - **R4** Replace hand-written src/types/index.ts with Prisma payload types (server) plus explicit DTOs (client/JSON); ApiResponse defaults to `any`; PaginationResponse does not match the actual `{ products, pagination }` shape. (S11, done)
 - **R5** Mutations: Server Actions + zod for in-app forms; REST only for external consumers (GraphQL kept per decision 1); one shared error/response helper with consistent status codes. (S11, done)
 - **R6** Validated env module (@t3-oss/env-nextjs + zod 4) replacing scattered process.env reads (src/lib/db.ts:9, src/lib/s3.ts:4,6-7,12, src/lib/sendgrid.ts:3,18). (S6)
-- **R7** Next conventions: per-route metadata (only the root has metadata, src/app/layout.tsx:8-11); add loading.tsx / error.tsx / not-found.tsx where needed; route groups only where layouts differ; private _components folders for route-only UI; remove the duplicate Inter declaration in src/app/globals.css:34-36. (S12)
-- **R8** Decompose oversized pages (src/app/page.tsx 235 lines, products/page.tsx 203, dashboard/page.tsx 137) into server sections; keep client islands minimal (AuthStatus is the only client component today). (S12; products done)
+- **R7** Next conventions: per-route metadata (only the root has metadata, src/app/layout.tsx:8-11); add loading.tsx / error.tsx / not-found.tsx where needed; route groups only where layouts differ; private _components folders for route-only UI; remove the duplicate Inter declaration in src/app/globals.css:34-36. (S12, done)
+- **R8** Decompose oversized pages (src/app/page.tsx 235 lines, products/page.tsx 203, dashboard/page.tsx 137) into server sections; keep client islands minimal (AuthStatus is the only client component today). (S12; home and products done, dashboard not decomposed)
 - **R9** Keep the Prisma globalThis singleton; adapt it to the Prisma 7 adapter (cache the adapter and client at module scope). (S4)
 
 ## 8. Bun evaluation
@@ -319,7 +319,7 @@ One PR per step.
 | S9 Identity | clerkId, drop password/bcryptjs, webhook sync, roles via publicMetadata, seed rework. | S3, S4 | E |
 | S10 Data integrity | Cascades -> restrict/soft-delete, OrderItem snapshots, indexes, CHECK constraints. | S4 | C |
 | S11 Products domain | DAL + DTOs, zod, secured product creation, working search/pagination, protected route cleanup. | S9, S10 | F |
-| S12 Organization and UX | Feature folders, card consolidation, page decomposition, route conventions, dead links, a11y, README. | S11 | G |
+| S12 Organization and UX (done) | Feature folders, card consolidation, page decomposition, route conventions, dead links, a11y, README. | S11 | G |
 | S13 Bun runtime | `bun --bun next dev/build/start`, `bunx --bun prisma`, pilot gate checks (section 8.3), non-required Node 26 fallback build in CI. | S2, S3, S4, S6 | E |
 
 ### 9.2 Parallel waves
@@ -332,7 +332,7 @@ One PR per step.
 | D | S3 | Clerk 7 needs Next 16 (S2). |
 | E | S9, S13 | In parallel; the S13 pilot runs against the upgraded Clerk, Prisma and integrations. |
 | F | S8, S11 | In parallel; the ECS image is built on the proven Bun runtime. |
-| G | S12 | Last. |
+| G | S12 | Last (done). |
 
 ### 9.3 Agent split
 

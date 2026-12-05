@@ -1,21 +1,31 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ProductDetailPage, { generateMetadata } from '@/app/product/[slug]/page';
 import Pagination from '@/app/products/_components/Pagination';
+import ProductsPage from '@/app/products/page';
 import { Prisma } from '@/generated/prisma/client';
 import ProductCard from './components/ProductCard';
 import type { ProductListItemDto } from './dto';
 
-const { findFirst, notFound } = vi.hoisted(() => ({
+const { findFirst, findMany, count, notFound } = vi.hoisted(() => ({
   findFirst: vi.fn(),
+  findMany: vi.fn(),
+  count: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),
 }));
-vi.mock('@/lib/db', () => ({ prisma: { product: { findFirst } } }));
+vi.mock('@/lib/db', () => ({ prisma: { product: { findFirst, findMany, count } } }));
 vi.mock('next/navigation', () => ({ notFound }));
-vi.mock('@/components/AuthStatus', () => ({ default: () => <div /> }));
+vi.mock('@clerk/nextjs', () => ({
+  useAuth: () => ({ isSignedIn: false, isLoaded: true }),
+  useUser: () => ({ user: null }),
+  SignInButton: ({ children }: { children: ReactNode }) => <>{children}</>,
+  SignUpButton: ({ children }: { children: ReactNode }) => <>{children}</>,
+  UserButton: () => <div data-testid="user-button" />,
+}));
 
 const now = new Date('2026-12-01T12:00:00.000Z');
 const cardProduct: ProductListItemDto = {
@@ -52,6 +62,25 @@ const detailRow = {
 };
 const link = (name: string) => screen.getByRole('link', { name });
 const slugParams = (slug: string) => ({ params: Promise.resolve({ slug }) });
+
+function expectSharedChrome() {
+  const [banner] = screen.getAllByRole('banner');
+  const [main] = screen.getAllByRole('main');
+  const [footer] = screen.getAllByRole('contentinfo');
+  expect(screen.getAllByRole('banner')).toHaveLength(1);
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+  expect(screen.getAllByRole('contentinfo')).toHaveLength(1);
+  expect(main).not.toContainElement(banner);
+  expect(main).not.toContainElement(footer);
+  const nav = within(banner).getByRole('navigation', { name: 'Main' });
+  expect(within(nav).getByRole('link', { name: 'Buy & Sell' })).toHaveAttribute(
+    'href',
+    '/products',
+  );
+  expect(within(nav).getByRole('button', { name: 'Sign In' })).toBeInTheDocument();
+  expect(within(footer).getByRole('link', { name: 'About Us' })).toHaveAttribute('href', '/about');
+  expect(within(footer).getByRole('link', { name: 'Returns' })).toHaveAttribute('href', '/returns');
+}
 
 beforeEach(() => vi.resetAllMocks());
 afterEach(() => cleanup());
@@ -102,6 +131,26 @@ describe('Pagination', () => {
   });
 });
 
+describe('ProductsPage', () => {
+  it('renders shared site chrome with search, category filter, items, and pagination', async () => {
+    findMany.mockResolvedValueOnce([detailRow]);
+    count.mockResolvedValueOnce(25);
+    render(
+      await ProductsPage({
+        searchParams: Promise.resolve({ search: 'duck', category: 'bath-toys' }),
+      }),
+    );
+    expectSharedChrome();
+    expect(screen.getByRole('heading', { level: 1, name: 'Buy & Sell' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Search products' })).toHaveValue('duck');
+    expect(link('Clear category')).toHaveAttribute('href', '/products?search=duck');
+    expect(link('Next')).toHaveAttribute('href', '/products?page=2&search=duck&category=bath-toys');
+    const productLinks = screen.getAllByRole('link', { name: 'Classic Rubber Duck' });
+    expect(productLinks).toHaveLength(2);
+    productLinks.forEach((l) => expect(l).toHaveAttribute('href', '/product/classic-rubber-duck'));
+  });
+});
+
 describe('ProductDetailPage', () => {
   it('calls notFound when the product is missing', async () => {
     findFirst.mockResolvedValue(null);
@@ -109,9 +158,10 @@ describe('ProductDetailPage', () => {
     expect(notFound).toHaveBeenCalledOnce();
   });
 
-  it('renders details, category link, review list, image/placeholder, and metadata', async () => {
+  it('renders shared site chrome, details, category link, review list, image/placeholder, and metadata', async () => {
     findFirst.mockResolvedValueOnce(detailRow);
     render(await ProductDetailPage(slugParams('classic-rubber-duck')));
+    expectSharedChrome();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Classic Rubber Duck' }),
     ).toBeInTheDocument();

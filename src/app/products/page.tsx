@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import AuthStatus from '@/components/AuthStatus';
+import { SiteFooter } from '@/components/site/SiteFooter';
+import { SiteHeader } from '@/components/site/SiteHeader';
 import { listProducts } from '@/features/products/queries';
 import {
   DEFAULT_LIMIT,
@@ -58,30 +58,10 @@ export default async function ProductsPage({
   const hasFilters = Boolean(query.search || query.category);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b bg-white shadow-xs">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between">
-            <div className="flex items-center">
-              <Link href="/" className="text-2xl font-bold text-primary-600">
-                🦆 Duck Marketplace
-              </Link>
-            </div>
+    <div className="flex min-h-screen flex-col bg-gray-50">
+      <SiteHeader />
 
-            <nav className="flex items-center space-x-4">
-              <Link
-                href="/"
-                className="rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900"
-              >
-                Home
-              </Link>
-              <AuthStatus />
-            </nav>
-          </div>
-        </div>
-      </header>
-
-      <main>
+      <main className="flex-1">
         <div className="border-b bg-white shadow-xs">
           <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
             <h1 className="mb-4 text-3xl font-bold text-gray-900">Buy &amp; Sell</h1>
@@ -107,6 +87,8 @@ export default async function ProductsPage({
           )}
         </div>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
