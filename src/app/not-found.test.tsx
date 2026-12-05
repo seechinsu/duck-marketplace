@@ -41,9 +41,13 @@ describe('App routes', () => {
     const levels = screen.getAllByRole('heading').map((el) => Number(el.tagName.slice(1)));
     expect(levels[0]).toBe(1);
     expect(levels.every((lvl, i) => i === 0 || lvl - levels[i - 1] <= 1)).toBe(true);
-    expect(
-      screen.getByRole('searchbox', { name: /search products/i }).closest('form'),
-    ).toHaveAttribute('action', '/products');
+    // The products route reads the term from `?search=` (as do its pagination links and
+    // GET /api/products), so the header form must submit that exact field by GET.
+    const searchbox = screen.getByRole('searchbox', { name: /search products/i });
+    expect(searchbox).toHaveAttribute('name', 'search');
+    const form = searchbox.closest('form');
+    expect(form).toHaveAttribute('action', '/products');
+    expect(form).toHaveAttribute('method', 'get');
     expect(screen.getByRole('link', { name: 'Electronics' })).toHaveAttribute(
       'href',
       '/products?category=electronics',
