@@ -91,12 +91,19 @@ export default async function DashboardPage() {
                       <p className="text-gray-600">Explore available items</p>
                     </div>
                   </Link>
-                  <button className="block w-full rounded-md border border-blue-600 bg-white px-4 py-2 text-center text-sm font-medium text-blue-600 hover:bg-gray-50">
-                    View Orders
+                  <button
+                    type="button"
+                    disabled
+                    className="block w-full cursor-not-allowed rounded-md border border-gray-300 bg-gray-100 px-4 py-2 text-center text-sm font-medium text-gray-500"
+                  >
+                    View Orders (Coming soon)
                   </button>
-                  <button className="block w-full rounded-md border border-blue-600 bg-white px-4 py-2 text-center text-sm font-medium text-blue-600 hover:bg-gray-50">
+                  <Link
+                    href="/user-profile"
+                    className="block w-full rounded-md border border-blue-600 bg-white px-4 py-2 text-center text-sm font-medium text-blue-600 hover:bg-gray-50"
+                  >
                     Manage Profile
-                  </button>
+                  </Link>
                 </div>
               </div>
 
