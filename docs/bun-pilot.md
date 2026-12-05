@@ -43,24 +43,44 @@ done
 The smoke script only checks HTTP responses, so a server started on Node would pass it too. Two checks catch a revert to Node:
 
 - **`src/test/runtime-scripts.test.ts`** runs in `bun run test`, part of the required CI `test` job. It fails if `dev`, `build` or `start` no longer starts with `bun --bun next <command>`, or if a Prisma CLI script no longer uses `bunx --bun prisma`.
-- **`bun run check:bun-runtime [port]`** (`scripts/check-bun-runtime.sh`, default port 3317) runs `bun run db:generate`, `bun run build`, `bun run start` and `bun run dev` from `package.json`. It puts a fake `node` first on `PATH` that records each call and exits 97. A script reverted to Node fails as soon as a CLI starts through its `#!/usr/bin/env node` shebang. `bun --bun` puts its own node→bun shim ahead of the fake, so nested `node` calls still run on Bun. While the build runs, the check samples the process tree and requires the `next build` process to be the `bun` binary. For `start` and `dev`, it waits for `GET /api/health` to return 200. It then requires the process listening on the port (from `ss -ltnp`) to be the `bun` binary in the script's own process tree. No process in the tree may be a Node binary. It needs Linux, installed dependencies and the build env (the CI placeholders work), but no database. It rewrites `.next` and the generated Prisma client. It also restores `AGENTS.md`, because `next dev` adds a managed block when it detects an AI coding agent.
+- **`bun run check:bun-runtime [port]`** (`scripts/check-bun-runtime.sh`, default port 3317) runs `bun run db:generate`, `bun run build`, `bun run start` and `bun run dev` from `package.json`. It needs Linux, installed dependencies and the build env (the CI placeholders work), but no database. It rewrites `.next` and the generated Prisma client. Its guards:
+  - **Node on `PATH`:** a fake `node` comes first on `PATH`; it records each call and exits 97. A script reverted to Node fails as soon as a CLI starts through its `#!/usr/bin/env node` shebang. `bun --bun` puts its own node→bun shim ahead of the fake, so nested `node` calls still run on Bun.
+  - **Node from any path:** `NODE_OPTIONS=--require=<tripwire>` makes every Node process that inherits the environment, including `/usr/bin/node …`, record itself and exit 97. Bun 1.4.5 does not apply `--require` from `NODE_OPTIONS`.
+  - **Prisma runtime:** during `db:generate`, `BUN_OPTIONS=--preload=<probe>` makes each Bun JavaScript process record its arguments. The check requires a Bun process that ran `prisma generate`, so a Prisma CLI started on Node without the inherited `NODE_OPTIONS` still fails.
+  - **Next.js runtime:** while the build runs, the check samples the process tree and requires the `next build` process to be the `bun` binary. For `start` and `dev`, it waits for `GET /api/health` to return 200. It then requires the process listening on the port (from `ss -ltnp`) to be the `bun` binary in the script's own process tree. No process in a sampled tree may be a Node binary.
 
-Evidence (2026-12-05, Bun 1.4.5, Next.js 16.4.6, Linux aarch64, CI placeholder env):
+  The fake `node`, tripwire and probe are static files. They read their log paths from environment variables, and the check refuses a temporary directory path with characters other than letters, digits, `/`, `.`, `_` and `-`.
+
+  `next dev` adds a managed block to `AGENTS.md` when it detects an AI coding agent from the environment. The check unsets the variables that Next.js 16.4 checks, so the dev server leaves `AGENTS.md` alone. The check never restores a snapshot of the file. If `next dev` still adds its block, for example after detecting a variable that a later Next.js adds, the check removes only that block with Next.js's own `removeAgentRulesFiles` helper. Other edits to `AGENTS.md` made while the check runs are kept.
+
+Evidence (2026-12-05, Bun 1.4.5, Next.js 16.4.6, Linux aarch64, CI placeholder env, run with `AI_AGENT=opencode` set):
 
 ```text
 $ bun run check:bun-runtime
 ==> bun run db:generate
-db:generate: OK (no Node started)
+db:generate: OK (a Bun process ran prisma generate, no Node)
 ==> bun run build
-build: OK (34 bun process samples, no Node)
+build: OK (33 bun process samples, no Node)
 ==> bun run start --port 3317
-start: OK (listener pid 7495 is /home/ubuntu/.bun/bin/bun, no Node)
+start: OK (listener pid 17242 is /home/ubuntu/.bun/bin/bun, no Node)
 ==> bun run dev --port 3317
-dev: OK (listener pid 7558 is /home/ubuntu/.bun/bin/bun, no Node)
+dev: OK (listener pid 17320 is /home/ubuntu/.bun/bin/bun, no Node)
 Bun runtime check passed: db:generate, build, start and dev run on Bun.
 ```
 
-Each script was then reverted in a scratch edit of `package.json`, one at a time, and the check failed every time. `prisma generate`, `next build`, `bun next build`, `next start`, `next dev` and `npx next dev` each failed with `<script> started Node from PATH: node …/node_modules/.bin/<cli> …`. `/usr/bin/node node_modules/next/dist/bin/next start` bypasses `PATH` and failed with `bun run start: :3317 is served by /usr/bin/node, not Bun`. A port already in use fails before the server starts, so another server can't answer for it. The guard test failed for `build: "next build"` and `db:push: "bunx prisma db push"`.
+`AGENTS.md` was unchanged afterwards. Each script was then reverted in a scratch edit of `package.json`, one at a time, and the check failed every time:
+
+| Reverted script | Failure |
+| --- | --- |
+| `db:generate`: `prisma generate` or `bunx prisma generate` | `db:generate started Node: node (from PATH) …/node_modules/.bin/prisma generate` |
+| `db:generate`: `/usr/bin/node node_modules/prisma/build/index.js generate` | `db:generate started Node: node /usr/bin/node …/prisma/build/index.js generate` |
+| `db:generate`: `env -u NODE_OPTIONS /usr/bin/node node_modules/prisma/build/index.js generate` | `bun run db:generate: no Bun process ran 'prisma generate'` |
+| `build`: `next build` | `build started Node: node (from PATH) …/node_modules/.bin/next build` |
+| `build`: `/usr/bin/node node_modules/next/dist/bin/next build` | `build started Node: node /usr/bin/node …/next/dist/bin/next build` |
+| `start`: `/usr/bin/node node_modules/next/dist/bin/next start` | `start started Node: node /usr/bin/node …/next/dist/bin/next start --port 3317` |
+| `dev`: `next dev` | `dev started Node: node (from PATH) …/node_modules/.bin/next dev --port 3317` |
+
+Earlier runs of the check also failed for `bun next build`, `next start` and `npx next dev`. A port already in use fails before the server starts, so another server can't answer for it. With `TMPDIR` set to a path containing a space, the check stopped before running anything and removed its temporary directory. To test the `AGENTS.md` fallback, the agent variables were left set in a scratch copy of the script, and the `Updated:` line of `AGENTS.md` was edited while `next dev` was running. The copy reported `NOTE: removed the agent rules block that next dev added to AGENTS.md`, and only the edited `Updated:` line remained in `git diff`. The guard test failed for `build: "next build"` and `db:push: "bunx prisma db push"`.
 
 The owner can run the check in CI. Add this step to the `test` job in `.github/workflows/pr-checks.yml` after `Build`. It runs `bun run build` again; the whole check took under 20 seconds locally.
 

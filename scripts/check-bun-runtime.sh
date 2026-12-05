@@ -1,47 +1,101 @@
 #!/usr/bin/env bash
-# S13 runtime regression check (docs/bun-pilot.md): runs `bun run build`, `bun run start` and
-# `bun run dev` from package.json and fails unless Next.js runs on Bun. Also checks
-# `bun run db:generate`. Linux only (reads /proc; needs ps, ss and curl).
+# S13 runtime regression check (docs/bun-pilot.md): runs `bun run db:generate`, `bun run build`,
+# `bun run start` and `bun run dev` from package.json and fails unless the Prisma CLI and Next.js
+# run on Bun. Linux only (reads /proc; needs ps, ss and curl).
 #
 # Needs installed dependencies and the build env (DATABASE_URL and the Clerk keys; the CI
 # placeholders work). No database or Clerk instance is needed. It rewrites .next and
-# src/generated/prisma. Usage: bun run check:bun-runtime [port] (default 3317)
+# src/generated/prisma; it does not rewrite AGENTS.md. Usage: bun run check:bun-runtime [port]
+# (default 3317)
 set -euo pipefail
-
-cd "$(dirname "$0")/.."
-port=${1:-3317}
-work=$(mktemp -d)
-server_pid=
-# When `next dev` detects an AI coding agent, it appends a managed block to AGENTS.md. Keep the
-# file as it was before the check.
-cp AGENTS.md "$work/AGENTS.md"
-
-cleanup() {
-  if [[ -n $server_pid ]]; then
-    kill -- -"$server_pid" 2>/dev/null || true
-  fi
-  cmp -s "$work/AGENTS.md" AGENTS.md || cp "$work/AGENTS.md" AGENTS.md
-  rm -rf "$work"
-}
-trap cleanup EXIT
 
 fail() {
   printf 'FAIL: %s\n' "$*" >&2
   exit 1
 }
 
+cd "$(dirname "$0")/.."
+port=${1:-3317}
+[[ $port =~ ^[0-9]+$ ]] || fail "port must be a number, got: $port"
+work=$(mktemp -d)
+server_pid=
+
+# `next dev` adds a managed block to AGENTS.md when it detects an AI coding agent from these
+# variables (next/dist/compiled/@vercel/detect-agent in Next.js 16.4). Unset them so the dev server
+# leaves the file alone. The check never restores a snapshot of AGENTS.md, so edits made while it
+# runs are kept.
+unset AI_AGENT CURSOR_TRACE_ID CURSOR_AGENT CURSOR_EXTENSION_HOST_ROLE GEMINI_CLI CODEX_SANDBOX \
+  CODEX_CI CODEX_THREAD_ID ANTIGRAVITY_AGENT AUGMENT_AGENT OPENCODE_CLIENT CLAUDECODE CLAUDE_CODE \
+  CLAUDE_CODE_IS_COWORK REPL_ID COPILOT_MODEL COPILOT_ALLOW_ALL COPILOT_GITHUB_TOKEN
+agent_rules_marker='<!-- BEGIN:nextjs-agent-rules -->'
+had_agent_rules=false
+if grep -qsF -- "$agent_rules_marker" AGENTS.md; then
+  had_agent_rules=true
+fi
+
+cleanup() {
+  if [[ -n $server_pid ]]; then
+    kill -- -"$server_pid" 2>/dev/null || true
+    wait "$server_pid" 2>/dev/null || true
+  fi
+  # Fallback for a detection signal the list above misses (a new variable or Devin's /opt/.devin):
+  # remove only the block `next dev` added, with the helper Next.js itself uses to remove it.
+  if [[ $had_agent_rules == false ]] && grep -qsF -- "$agent_rules_marker" AGENTS.md; then
+    if bun -e 'require("next/dist/server/lib/generate-agent-files").removeAgentRulesFiles(".")'; then
+      echo 'NOTE: removed the agent rules block that next dev added to AGENTS.md' >&2
+    else
+      echo 'WARN: next dev added an agent rules block to AGENTS.md; remove it by hand' >&2
+    fi
+  fi
+  rm -rf "$work"
+}
+trap cleanup EXIT
+
+# NODE_OPTIONS and BUN_OPTIONS below are split on spaces, so the temporary path must be plain.
+[[ $work =~ ^/[A-Za-z0-9/._-]+$ ]] ||
+  fail "temporary directory $work has unsupported characters; set TMPDIR to a plain path"
+
+# The guards below write to these logs. The generated files are static: they read the log paths
+# from the environment, so no path is ever pasted into shell or JavaScript source.
+export BUN_CHECK_NODE_LOG="$work/node-calls" BUN_CHECK_BUN_LOG="$work/bun-processes"
+
 # Guard 1: any `node` looked up on PATH records the call and exits 97. A script reverted to Node
 # (`next build`, `bun next build`, `npx next build`, `bunx prisma generate`) starts its CLI through
 # the `#!/usr/bin/env node` shebang and trips this. `bun --bun` puts its own node->bun shim first
 # on PATH, so `node` calls nested inside a Bun-run CLI never reach the fake.
 mkdir "$work/bin"
-printf '#!/bin/sh\necho "node $*" >>"%s/node-calls"\nexit 97\n' "$work" >"$work/bin/node"
+cat >"$work/bin/node" <<'EOF'
+#!/bin/sh
+printf 'node (from PATH) %s\n' "$*" >>"$BUN_CHECK_NODE_LOG"
+exit 97
+EOF
 chmod +x "$work/bin/node"
 export PATH="$work/bin:$PATH"
 
+# Guard 2: every Node process that inherits this environment, including one started through an
+# absolute path such as /usr/bin/node, preloads this file, records itself and exits 97. Bun does
+# not apply NODE_OPTIONS' --require; the version check keeps it harmless if a later Bun does.
+cat >"$work/node-tripwire.cjs" <<'EOF'
+if (!process.versions.bun) {
+  const argv = [process.execPath, ...process.argv.slice(1)].join(' ');
+  require('node:fs').appendFileSync(process.env.BUN_CHECK_NODE_LOG, `node ${argv}\n`);
+  process.exit(97);
+}
+EOF
+export NODE_OPTIONS="--require=$work/node-tripwire.cjs${NODE_OPTIONS:+ $NODE_OPTIONS}"
+
+# Guard 3 (db:generate only): Bun preloads this file, through BUN_OPTIONS, into each JavaScript
+# process it runs, so the check sees which runtime ran the Prisma CLI. `prisma generate` finishes
+# in about a second, too fast to catch reliably by sampling the process tree.
+cat >"$work/bun-probe.cjs" <<'EOF'
+const runtime = process.versions.bun ? 'bun' : 'node';
+const argv = process.argv.slice(1).join(' ');
+require('node:fs').appendFileSync(process.env.BUN_CHECK_BUN_LOG, `${runtime} ${argv}\n`);
+EOF
+
 no_node_calls() {
-  if [[ -s $work/node-calls ]]; then
-    fail "$1 started Node from PATH: $(head -n 3 "$work/node-calls")"
+  if [[ -s $BUN_CHECK_NODE_LOG ]]; then
+    fail "$1 started Node: $(head -n 3 "$BUN_CHECK_NODE_LOG")"
   fi
 }
 
@@ -60,7 +114,7 @@ process_tree() {
   done
 }
 
-# Guard 2: the Next.js CLI process is the bun binary and no process in the tree is a Node binary.
+# Guard 4: the Next.js CLI process is the bun binary and no process in the tree is a Node binary.
 assert_bun_tree() {
   local name=$1 snapshot=$2
   if ! grep -Eq "^[0-9]+ bun .*next $name( |\$)" "$snapshot"; then
@@ -73,13 +127,18 @@ $(sort -u -k2 "$snapshot" | cut -d' ' -f2-)"
 }
 
 echo '==> bun run db:generate'
-bun run db:generate >"$work/db-generate.log" 2>&1 || {
+BUN_OPTIONS="--preload=$work/bun-probe.cjs${BUN_OPTIONS:+ $BUN_OPTIONS}" \
+  bun run db:generate >"$work/db-generate.log" 2>&1 || {
   tail -n 20 "$work/db-generate.log" >&2
   no_node_calls db:generate
   fail 'bun run db:generate failed'
 }
 no_node_calls db:generate
-echo 'db:generate: OK (no Node started)'
+if ! grep -Eq '^bun [^ ]*prisma[^ ]* generate( |$)' "$BUN_CHECK_BUN_LOG" 2>/dev/null; then
+  fail "bun run db:generate: no Bun process ran 'prisma generate'. Bun processes seen:
+$(cut -c1-200 "$BUN_CHECK_BUN_LOG" 2>/dev/null || echo none)"
+fi
+echo 'db:generate: OK (a Bun process ran prisma generate, no Node)'
 
 echo '==> bun run build'
 bun run build >"$work/build.log" 2>&1 &
