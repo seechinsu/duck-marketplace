@@ -279,20 +279,17 @@ Checked against the npm registry on 2026-11-29.
 - Rollback: revert the `--bun` script flags and switch S8 to its Node runner target. Application code does not use Bun-only APIs (`Bun.*`) unless a later decision allows it.
 
 **Stage 3 - S8: production image for ECS (after S13)**
-- Multi-stage build on `oven/bun:1.4.5` (Debian/glibc) for install, build and runtime. Never mix Alpine/musl with glibc, because of Prisma's native assets.
-- Runner:
-  - If the pilot proves it: standalone output run by Bun (`bun server.js`).
-  - Otherwise: `bun --bun next start` with production dependencies.
-  - Either way, the build fails fast if `.next/standalone/server.js` is missing.
+- Multi-stage build on `oven/bun:1.4.5` (Debian/glibc) for install, build and runtime. Never mix Alpine/musl with glibc: the build traces platform-specific native dependencies such as `sharp`.
+- `Dockerfile.prod` runs the standalone output on Bun (`bun server.js`). The build fails fast if `.next/standalone/server.js` is missing.
 - Non-root user, `HOSTNAME=0.0.0.0`, `PORT=3000`.
 - ECS readiness:
-  - An `/api/health` route for the container and ALB health checks.
+  - `/api/health` for container and ALB liveness checks; `/api/health?ready=1` probes database readiness.
   - Graceful SIGTERM shutdown within the ECS stop timeout.
   - Logs to stdout/stderr for CloudWatch.
   - Secrets injected as env from Secrets Manager/SSM through the task definition, never baked into the image.
-  - `NEXT_PUBLIC_*` values are inlined at build time, so build per environment or keep public config identical across environments.
+  - `NEXT_PUBLIC_*` values are inlined at build time. Build one image per environment (section 10).
   - Build for the chosen Fargate architecture (linux/amd64 or linux/arm64).
-- Keep a `node-runner` target on `node:26-bookworm-slim` as the fallback image. The Compose hardening (D13) uses the same image.
+- Keep a `node-runner` target on `node:26-bookworm-slim` as the fallback image. Compose (D13) still uses the separate development image. See [Deploy to ECS](deploy-ecs.md) for the image and migration task instructions.
 
 **Tests - S7:** run Vitest 5 on Bun (`bunx --bun vitest run`) for parity with the production runtime. Switch to `bun test` only if Vitest-on-Bun proves unreliable.
 
@@ -356,7 +353,7 @@ One PR per step.
 
 - S13 pilot gate (section 8.3): [local Bun results](bun-pilot.md) passed for dev/build/start, Prisma relations and a transaction, GraphQL, anonymous authorization, Suspense streaming, sharp image optimization and three clean standalone builds. No `CLIENT_HOOK_DYNAMIC` was observed. The gate remains open pending live Clerk sign-in/sign-up and authenticated API/proxy checks, an S3 upload and a SendGrid sandbox send. The owner must also add the non-required `node-fallback` CI job from the S13 PR description. Keep Node 26 as the production fallback if a gate check fails.
 - ECS deployment pipeline (ECR repository, task definition and service, IaC choice, GitHub Actions deploy, environments) is not yet scoped. S8 only makes the image ECS-ready.
-- `NEXT_PUBLIC_*` build-time inlining vs one image promoted across environments: decide in S8.
+- **Decided in S8:** build one image per environment because Next inlines `NEXT_PUBLIC_*` values at build time. Inject server secrets only at runtime. See [Deploy to ECS](deploy-ecs.md).
 - CI secrets: next build and Clerk likely need NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY (and CLERK_SECRET_KEY for runtime tests) as repo secrets; not yet provided. Until then CI uses placeholder keys where the build allows.
 - TypeScript 7 adoption is deferred until typescript-eslint supports it.
 - Playwright is deferred (decision 7).

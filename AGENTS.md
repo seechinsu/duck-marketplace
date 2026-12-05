@@ -92,6 +92,5 @@ bun run test                                  # Vitest 5 on Bun (bun --bun vites
 - **CI:** runs bun install, prisma generate, lint, typecheck, test and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
 - **Migrations:** committed; baseline is `prisma/migrations/0_init`; the second, `*_data_integrity`, adds soft delete, Restrict FKs, indexes, `OrderItem.productName` and CHECK constraints (CHECKs exist only in SQL; `migrate diff` ignores them). Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx --bun prisma migrate resolve --applied 0_init` once.
 - **Dead links:** `/product/[slug]` and `/category/[slug]` are linked from pages but have no routes.
-- **Docker:** `node:26-slim` dev image with Bun installs (runs `bun run dev`); production image in S8.
+- **Docker:** `docker compose up` uses the `node:26.13.1-slim` dev image (runs `bun run dev`); `Dockerfile.prod` builds the Bun standalone `runner`, Node rollback `node-runner` and one-off `migrator`. See `docs/deploy-ecs.md`.
 - `next.config.js` image hosts: `localhost`, `images.unsplash.com` only.
-- `NEXTAUTH_*`, `JWT_SECRET` remain only in docker-compose.yml until S8; nothing reads them.

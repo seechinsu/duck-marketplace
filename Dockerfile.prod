@@ -1,0 +1,64 @@
+# syntax=docker/dockerfile:1
+# Use glibc throughout; traced native modules (e.g. sharp) are platform-specific.
+FROM oven/bun:1.4.5 AS deps
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+
+# One-off ECS task; the web images don't need the Prisma CLI or migrations.
+FROM deps AS migrator
+COPY prisma.config.ts ./
+COPY prisma/schema.prisma ./prisma/schema.prisma
+COPY prisma/migrations ./prisma/migrations
+USER bun
+ENTRYPOINT []
+CMD ["bunx", "--bun", "prisma", "migrate", "deploy"]
+
+FROM deps AS build
+COPY . .
+RUN bunx prisma generate
+
+# Next inlines these public values. No database URL or server secrets at build time.
+ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+ARG NEXT_PUBLIC_CLERK_SIGN_IN_URL
+ARG NEXT_PUBLIC_CLERK_SIGN_UP_URL
+ARG NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL
+ARG NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL
+RUN test -n "$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY" \
+    || { echo 'Set the NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY build argument' >&2; exit 1; }
+# public/ is optional in the source tree, but available for COPY even when empty.
+RUN mkdir -p public \
+    && SKIP_ENV_VALIDATION=1 bun --bun next build \
+    && { test -f .next/standalone/server.js \
+        || { echo 'Next build did not produce .next/standalone/server.js' >&2; exit 1; }; }
+
+# The standalone tree includes the bundled src/generated/prisma client, adapter-pg,
+# and traced PostgreSQL WASM query compiler. Prisma 7 has no native query engine here.
+FROM scratch AS runtime-files
+COPY --from=build /app/.next/standalone/ /
+COPY --from=build /app/.next/static/ /.next/static/
+COPY --from=build /app/public/ /public/
+
+FROM node:26-bookworm-slim AS node-runner
+WORKDIR /app
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+COPY --from=runtime-files --chown=node:node / ./
+USER node
+EXPOSE 3000
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/api/health', { redirect: 'manual' }).then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"]
+ENTRYPOINT []
+CMD ["node", "server.js"]
+
+FROM oven/bun:1.4.5 AS runner
+WORKDIR /app
+ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
+COPY --from=runtime-files --chown=bun:bun / ./
+USER bun
+EXPOSE 3000
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["bun", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/api/health', { redirect: 'manual' }).then(r => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1))"]
+ENTRYPOINT []
+CMD ["bun", "server.js"]

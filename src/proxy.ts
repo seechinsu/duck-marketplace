@@ -7,10 +7,11 @@ export default clerkMiddleware(async (auth, request) => {
 });
 
 export const config = {
+  // Keep health probes independent of Clerk, including the API catch-all.
   matcher: [
-    '/((?!.+\\.[\\w]+$|_next).*)',
+    '/((?!api/health/?$|.+\\.[\\w]+$|_next).*)',
     '/',
-    '/(api|trpc)(.*)',
+    '/(api(?!/health/?$)|trpc)(.*)',
     '/dashboard/:path*',
     '/user-profile/:path*',
   ],
