@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma, Role, type User } from '@/generated/prisma/client';
-import { summarizeReviews, toProductDto, toProductListItemDto } from './dto';
+import {
+  formatRatingLabel,
+  isAllowedProductImageUrl,
+  summarizeReviews,
+  toProductDto,
+  toProductListItemDto,
+} from './dto';
 import { createProduct } from './mutations';
-import { listProducts, productListSelect } from './queries';
+import { getProductBySlug, listProducts, productDetailSelect, productListSelect } from './queries';
 import { createProductSchema, listProductsQuerySchema } from './schemas';
 
-const { findMany, count, create, getCurrentUser, hasRole } = vi.hoisted(() => ({
+const { findFirst, findMany, count, create, getCurrentUser, hasRole } = vi.hoisted(() => ({
+  findFirst: vi.fn(),
   findMany: vi.fn(),
   count: vi.fn(),
   create: vi.fn(),
@@ -13,7 +20,7 @@ const { findMany, count, create, getCurrentUser, hasRole } = vi.hoisted(() => ({
   hasRole: vi.fn(),
 }));
 
-vi.mock('@/lib/db', () => ({ prisma: { product: { findMany, count, create } } }));
+vi.mock('@/lib/db', () => ({ prisma: { product: { findFirst, findMany, count, create } } }));
 vi.mock('@/lib/auth/identity', () => ({ getCurrentUser, hasRole }));
 
 const createdAt = new Date('2026-12-01T12:00:00.000Z');
@@ -199,5 +206,53 @@ describe('DTO serialization and DAL', () => {
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ sellerId: 'seller-1' }) }),
     );
+  });
+
+  it('gets active non-deleted product by slug and returns null for inactive/deleted/blank', async () => {
+    findFirst.mockResolvedValueOnce({
+      id: 'prod-1',
+      ...baseInput,
+      slug: 'classic.rubber.duck',
+      price: new Prisma.Decimal('19.99'),
+      isActive: true,
+      sellerId: 'seller-1',
+      createdAt,
+      updatedAt,
+      seller: { id: 'seller-1', name: 'Mallard Goods' },
+      category: { name: 'Bath Toys', slug: 'bath-toys' },
+      reviews: [
+        { id: 'rev-1', rating: 5, comment: 'Great!', createdAt, user: { id: 'u1', name: 'Quack' } },
+      ],
+    });
+    const product = await getProductBySlug('classic.rubber.duck');
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { slug: 'classic.rubber.duck', isActive: true, deletedAt: null },
+      select: productDetailSelect,
+    });
+    expect(Object.keys(productDetailSelect.reviews.select.user.select)).toEqual(['id', 'name']);
+    expect(product?.reviewList).toEqual([
+      {
+        id: 'rev-1',
+        rating: 5,
+        comment: 'Great!',
+        createdAt: createdAt.toISOString(),
+        authorName: 'Quack',
+      },
+    ]);
+
+    findFirst.mockResolvedValueOnce(null);
+    expect(await getProductBySlug('deleted-duck')).toBeNull();
+    findFirst.mockResolvedValueOnce({ isActive: false });
+    expect(await getProductBySlug('inactive-duck')).toBeNull();
+    findFirst.mockClear();
+    expect(await getProductBySlug('  ')).toBeNull();
+    expect(findFirst).not.toHaveBeenCalled();
+
+    expect(isAllowedProductImageUrl('https://images.unsplash.com/photo-1')).toBe(true);
+    expect(isAllowedProductImageUrl('https://evil.example/a.png')).toBe(false);
+    expect(formatRatingLabel({ average: 4.2, count: 12 })).toBe(
+      'Rated 4.2 out of 5 from 12 reviews',
+    );
+    expect(formatRatingLabel({ average: null, count: 0 })).toBe('No reviews yet');
   });
 });

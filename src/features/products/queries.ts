@@ -1,7 +1,12 @@
 import 'server-only';
 import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/db';
-import { toProductListItemDto, type PaginatedProductsDto } from './dto';
+import {
+  toProductDto,
+  toProductListItemDto,
+  type PaginatedProductsDto,
+  type ProductDto,
+} from './dto';
 import type { ListProductsQuery } from './schemas';
 
 export const productListSelect = {
@@ -25,6 +30,16 @@ export const productDetailSelect = {
   updatedAt: true,
   sellerId: true,
   categoryId: true,
+  reviews: {
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+      user: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+  },
 } satisfies Prisma.ProductSelect;
 
 export async function listProducts(query: ListProductsQuery): Promise<PaginatedProductsDto> {
@@ -53,4 +68,14 @@ export async function listProducts(query: ListProductsQuery): Promise<PaginatedP
     items: rows.map(toProductListItemDto),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
+}
+
+export async function getProductBySlug(slug: string): Promise<ProductDto | null> {
+  const normalized = slug.trim();
+  if (!normalized) return null;
+  const row = await prisma.product.findFirst({
+    where: { slug: normalized, isActive: true, deletedAt: null },
+    select: productDetailSelect,
+  });
+  return row && row.isActive ? toProductDto(row) : null;
 }

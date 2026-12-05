@@ -18,8 +18,8 @@ export default function AuthStatus() {
 
   if (isSignedIn) {
     return (
-      <div className="flex items-center space-x-4">
-        <span className="text-sm text-gray-700">
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+        <span className="hidden max-w-48 truncate text-sm text-gray-700 sm:block">
           Welcome, {user?.username || user?.firstName || user?.emailAddresses[0]?.emailAddress}
         </span>
         <Link
@@ -40,7 +40,7 @@ export default function AuthStatus() {
   }
 
   return (
-    <div className="flex items-center space-x-4">
+    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
       <SignInButton mode="modal">
         <button className="rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900">
           Sign In
