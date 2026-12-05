@@ -130,12 +130,12 @@ Use a disposable database, Clerk development instance, test bucket and SendGrid 
    const post = await fetch('/api/protected', {
      method: 'POST',
      headers: { 'Content-Type': 'application/json' },
-     body: JSON.stringify({ pilot: true }),
+     body: JSON.stringify({ message: 'quack' }),
    });
-   console.log(get.status, post.status, !!(await get.json()).userId, (await post.json()).data?.pilot);
+   console.log(get.status, post.status, !!(await get.json()).userId, (await post.json()).data?.message);
    ```
 
-   Expect `200 200 true true`. The app provisions the new Prisma user on first use even without a webhook. Sign out and confirm the GET returns 401 again. Repeat on `bun run dev` to check the development flow.
+   Expect `200 200 true quack`. The POST body must be `{ message: <non-empty string> }`; the route echoes the trimmed value as `data.message`. The app provisions the new Prisma user on first use even without a webhook. Sign out and confirm the GET returns 401 again. Repeat on `bun run dev` to check the development flow.
 
 ### S3 presigned PUT
 

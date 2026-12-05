@@ -151,6 +151,8 @@ This project uses Clerk for authentication. To set it up:
    - Customize the appearance of sign-in/sign-up pages
    - Set up email templates and verification
 
+For moving a database to Clerk identity (migration, webhook, roles), see [docs/clerk-cutover.md](docs/clerk-cutover.md).
+
 ## 🎨 Shadcn UI Components
 
 This project uses Shadcn UI for consistent, accessible components. The following components are already set up:
