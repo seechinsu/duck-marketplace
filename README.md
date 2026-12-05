@@ -16,7 +16,7 @@ Prerequisites: Bun `1.4.5`, Node `26.13.1`, and PostgreSQL 15 (or Docker Compose
 ```bash
 bun install
 cp env.example .env.local                          # fill in DATABASE_URL, CLERK_SECRET_KEY, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-docker compose up -d postgres                      # optional local Postgres on 127.0.0.1:5432
+docker compose --env-file .env.local up -d postgres # optional local Postgres on 127.0.0.1:5432
 bun run db:generate
 bun --env-file=.env.local run db:migrate           # prisma.config.ts reads .env (not .env.local) via dotenv/config
 bun --env-file=.env.local run db:seed              # optional dev-only seed (refuses NODE_ENV=production)
@@ -51,10 +51,10 @@ Clerk v7 (`@clerk/nextjs`) is the sole identity source. `src/proxy.ts` runs `cle
 ## Commands and CI Checks
 
 - **App & runtime:** `bun run dev`, `build`, `start` (`bun --bun next`); `bun run check:bun-runtime` (Linux process check; rewrites `.next`).
-- **Database:** `bun run db:generate` (`bunx --bun prisma` -> `src/generated/prisma`); with `--env-file=.env.local` (or `.env`): `db:migrate`, `db:migrate:deploy`, `db:seed` (dev-only), `db:studio`.
+- **Database:** `bun run db:generate` generates `src/generated/prisma` using `bunx --bun prisma generate`; with `--env-file=.env.local` (or `.env`): `db:migrate`, `db:migrate:deploy`, `db:seed` (dev-only), `db:studio`.
 - **Quality & tests:** `bun run lint` / `lint:fix` (ESLint 10), `format` / `format:check` (Prettier, ignores `*.md`), `typecheck` (`next typegen && tsc --noEmit`), `test` / `test:watch` (Vitest 5 on Bun: `bun --bun vitest run`).
 
-`next.config.ts` imports `src/env.ts`, so `typecheck` and `build` validate required env vars (provide `.env.local`, placeholders, or `SKIP_ENV_VALIDATION=1`). CI (`.github/workflows/pr-checks.yml`, job `test`) runs: `bun install --frozen-lockfile`, `bunx prisma generate`, `bun run lint`, `bun run format:check`, `bun run typecheck`, `bun run test`, and `bun run build`.
+`next.config.ts` imports `src/env.ts`, so `typecheck` and `build` validate required env vars (provide `.env.local`, placeholders, or `SKIP_ENV_VALIDATION=1`). CI (`.github/workflows/pr-checks.yml`, job `test`) runs: `bun install --frozen-lockfile`, `bunx prisma generate`, `bun run lint`, `bun run format:check`, `bun run typecheck`, `bun run test`, and `bun run build`. Unlike the local `db:generate` script, the CI Prisma step does not pass `--bun`.
 
 ## Environment Variables
 
@@ -73,7 +73,7 @@ Validated by `src/env.ts` (`emptyStringAsUndefined: true`; template in `env.exam
 
 `docker compose` interpolates `${...}` from `.env` by default, **not** `.env.local`. Always pass `--env-file .env.local` when starting or rebuilding Compose so Clerk and optional env vars reach `app` and build args.
 
-- **Host vs Compose `DATABASE_URL`:** Host commands (local `bun run dev`, Prisma CLI, seed) connect to `localhost:5432` (matching `env.example` and the `127.0.0.1:5432` loopback binding). Inside Compose, `docker-compose.yml` injects `DATABASE_URL` automatically using the `postgres` service hostname (`postgres:5432`) and `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` (defaulting to `duck_user`/`duck_password`/`duck_marketplace`).
+- **Host vs Compose `DATABASE_URL`:** Host commands (local `bun run dev`, Prisma CLI, seed) connect to `localhost:5432` (matching `env.example` and the `127.0.0.1:5432` loopback binding); if you override `POSTGRES_USER`, `POSTGRES_PASSWORD`, or `POSTGRES_DB` for Compose, set the host `DATABASE_URL` to the same credentials and database. Inside Compose, `docker-compose.yml` injects `DATABASE_URL` automatically using the `postgres` service hostname (`postgres:5432`) and `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB` (defaulting to `duck_user`/`duck_password`/`duck_marketplace`).
 
 ## Docker Development vs Production Image
 

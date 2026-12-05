@@ -78,7 +78,7 @@ Route files are framework-discovered.
 ## COMMANDS
 ```bash
 bun install
-docker compose up -d postgres                 # local DB on 127.0.0.1:5432 (duck_user/duck_password, db duck_marketplace)
+docker compose --env-file .env.local up -d postgres # local DB on 127.0.0.1:5432
 bun run db:generate                           # generates src/generated/prisma (bunx --bun prisma)
 bun --env-file=.env.local run db:migrate      # dev migrations (prisma.config.ts reads .env, not .env.local)
 bun --env-file=.env.local run db:migrate:deploy
@@ -100,7 +100,7 @@ bun run test                                  # Vitest 5 on Bun (bun --bun vites
 - **Tests:** Vitest 5 run on Bun (`bun --bun vitest run`); config in `vitest.config.mts`, setup in `vitest.setup.ts`. Tests live beside the code as `src/**/*.test.{ts,tsx}` (and `prisma/migrations.test.ts`); default environment is `node`, component tests opt into jsdom with `// @vitest-environment jsdom`. `server-only` is aliased centrally to `src/test/server-only-stub.ts` (the real package throws outside RSC) - do not `vi.mock` it per file. CI runs `bun run test` between Typecheck and Build.
 - **Lint:** ESLint 10 flat config in `eslint.config.mjs`: `eslint-config-next/core-web-vitals` + `/typescript` + `eslint-config-prettier/flat`, `globalIgnores` for `.next`, `out`, `build`, `next-env.d.ts`, `src/generated`. `next lint` no longer exists; run `eslint .`. Warnings (unused vars) remain; errors fail CI.
 - **Env at build:** `next.config.ts` imports `src/env.ts`, so `next build` and `next typegen` (typecheck) fail without `DATABASE_URL`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. CI sets placeholders at job level; `SKIP_ENV_VALIDATION=1` bypasses.
-- **CI:** runs bun install, prisma generate, lint, format:check, typecheck, test and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
+- **CI:** runs `bun install --frozen-lockfile`, `bunx prisma generate` (without the local `db:generate` script's `--bun` flag), lint, format:check, typecheck, test and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
 - **Migrations:** committed; baseline is `prisma/migrations/0_init`, followed by `*_data_integrity` (soft delete, Restrict FKs, indexes, `OrderItem.productName`, SQL CHECK constraints) and `*_clerk_identity` (`clerkId`, `clerkUpdatedAt`, drops `password`, refuses non-empty `users` table; see `docs/clerk-cutover.md`). Add schema changes with `bun --env-file=.env.local run db:migrate` and commit the generated migration.
 - **Docker:** `docker compose --env-file .env.local up` uses `Dockerfile` (`node:26.13.1-slim` + Bun 1.4.5, runs `bun run dev`) with loopback Postgres and one-off `migrate`; `Dockerfile.prod` builds the ECS-ready Bun standalone `runner`, Node 26 rollback `node-runner`, and one-off `migrator` (not deployed). See `docs/deploy-ecs.md`.
 - **`next.config.ts`:** sets `output: 'standalone'` and `images.remotePatterns` for `https://images.unsplash.com` only.
