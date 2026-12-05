@@ -17,9 +17,16 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await loadProduct((await params).slug);
+  // Absolute so already-branded titles are not re-branded by the root '%s | Duck Marketplace' template.
   return p
-    ? { title: `${p.name} | Duck Marketplace`, description: p.description.slice(0, 160) }
-    : { title: 'Product Not Found | Duck Marketplace', description: 'Product not found.' };
+    ? {
+        title: { absolute: `${p.name} | Duck Marketplace` },
+        description: p.description.slice(0, 160),
+      }
+    : {
+        title: { absolute: 'Product Not Found | Duck Marketplace' },
+        description: 'Product not found.',
+      };
 }
 
 export default async function ProductDetailPage({ params }: Props) {

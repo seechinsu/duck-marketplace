@@ -15,7 +15,8 @@ import ProductGrid from './_components/ProductGrid';
 import SearchForm from './_components/SearchForm';
 
 export const metadata: Metadata = {
-  title: 'Products | Duck Marketplace',
+  // Absolute so the branded string survives the '%s | Duck Marketplace' root template (PR #57).
+  title: { absolute: 'Products | Duck Marketplace' },
   description: 'Browse and search quality products on Duck Marketplace.',
 };
 

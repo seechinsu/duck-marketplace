@@ -92,7 +92,6 @@ bun run test                                  # Vitest 5 on Bun (bun --bun vites
 - **Env at build:** `next.config.ts` imports `src/env.ts`, so `next build` and `next typegen` (typecheck) fail without `DATABASE_URL`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. CI sets placeholders at job level; `SKIP_ENV_VALIDATION=1` bypasses.
 - **CI:** runs bun install, prisma generate, lint, typecheck, test and build, keeping the `test` job and the `.cmddeck/ci-fail` switch. Creating `.cmddeck/ci-fail` deliberately fails CI (used by merger tooling) - never commit it by accident.
 - **Migrations:** committed; baseline is `prisma/migrations/0_init`; the second, `*_data_integrity`, adds soft delete, Restrict FKs, indexes, `OrderItem.productName` and CHECK constraints (CHECKs exist only in SQL; `migrate diff` ignores them). Add schema changes with `bun run db:migrate` and commit the generated migration; databases created earlier with `db push` need `bunx prisma migrate resolve --applied 0_init` once.
-- **Dead links:** `/category/[slug]` is still linked from `src/app/page.tsx` with no route.
-- **Docker:** `node:26-slim` dev image with Bun installs (runs `bun run dev`); production image in S8.
+- **Dead links:** `/product/[slug]` now exists (S12 products UX). `/category/[slug]` is still linked from `src/app/page.tsx` with no route; its landing page links are handled in separate PR #57.
+- **Docker:** `docker compose up` uses the `node:26.13.1-slim` dev image (runs `bun run dev`); `Dockerfile.prod` builds the Bun standalone `runner`, Node rollback `node-runner` and one-off `migrator`. See `docs/deploy-ecs.md`.
 - `next.config.js` image hosts: `localhost`, `images.unsplash.com` only.
-- `NEXTAUTH_*`, `JWT_SECRET` remain only in docker-compose.yml until S8; nothing reads them.

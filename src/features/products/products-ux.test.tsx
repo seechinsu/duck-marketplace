@@ -132,7 +132,7 @@ describe('ProductDetailPage', () => {
 
     findFirst.mockResolvedValueOnce(detailRow);
     expect(await generateMetadata(slugParams('classic-rubber-duck'))).toEqual({
-      title: 'Classic Rubber Duck | Duck Marketplace',
+      title: { absolute: 'Classic Rubber Duck | Duck Marketplace' },
       description: 'Bath duck.',
     });
   });

@@ -1,4 +1,17 @@
-version: '3.8'
+# Development stack: PostgreSQL 15 plus the Next.js/Bun dev image.
+# Compose interpolates ${...} from .env by default, or from the file passed with
+# `--env-file .env.local` (see the README's Docker Environment Variables section).
+
+# Shared build definition so `app` and `migrate` run the same image.
+# Both services set `pull_policy: build`, so Compose always builds this local
+# image instead of pulling a registry image with the same tag.
+x-app-build: &app-build
+  context: .
+  args:
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+
+# Both app and migrate connect to the Compose service with the same dev credentials.
+x-database-url: &database-url postgresql://${POSTGRES_USER:-duck_user}:${POSTGRES_PASSWORD:-duck_password}@postgres:5432/${POSTGRES_DB:-duck_marketplace}?connect_timeout=300
 
 services:
   # PostgreSQL Database
@@ -7,57 +20,85 @@ services:
     container_name: duck-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: duck_marketplace
-      POSTGRES_USER: duck_user
-      POSTGRES_PASSWORD: duck_password
+      POSTGRES_DB: ${POSTGRES_DB:-duck_marketplace}
+      POSTGRES_USER: ${POSTGRES_USER:-duck_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-duck_password}
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    # Probe TCP, not the Unix socket: while initializing a fresh volume the entrypoint runs
+    # a temporary socket-only server, which a socket probe would already report as ready.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - duck-network
+
+  # One-off migration runner: applies the committed migrations, then exits.
+  # Only `migrate deploy` belongs here - `migrate reset` and `db push` can drop or
+  # rewrite dev data.
+  migrate:
+    build: *app-build
+    image: duck-marketplace-app:dev
+    pull_policy: build
+    container_name: duck-migrate
+    restart: 'no'
+    command: ['bunx', 'prisma', 'migrate', 'deploy']
+    # `prisma migrate deploy` reads its datasource through prisma.config.ts, so it
+    # only needs DATABASE_URL.
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - duck-network
 
   # Next.js Application
   app:
-    build:
-      context: .
-      args:
-        - NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+    build: *app-build
+    image: duck-marketplace-app:dev
+    pull_policy: build
     container_name: duck-app
     restart: unless-stopped
     ports:
       - '3000:3000'
+    # Every variable src/env.ts validates, named exactly as in env.example.
+    # Empty values are treated as unset by src/env.ts, so optional ones can stay blank.
     environment:
-      # Database
-      - DATABASE_URL=postgresql://duck_user:duck_password@postgres:5432/duck_marketplace?connect_timeout=300
+      # Database (the app talks to the postgres service, not to localhost)
+      DATABASE_URL: *database-url
 
-      # Clerk Authentication
-      - NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
-      - CLERK_SECRET_KEY=${CLERK_SECRET_KEY}
-      - NEXT_PUBLIC_CLERK_SIGN_IN_URL=${NEXT_PUBLIC_CLERK_SIGN_IN_URL}
-      - NEXT_PUBLIC_CLERK_SIGN_UP_URL=${NEXT_PUBLIC_CLERK_SIGN_UP_URL}
-      - NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=${NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL}
-      - NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=${NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL}
-
-      # Next.js
-      - NEXTAUTH_URL=${NEXTAUTH_URL}
-      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET}
-
-      # Application
-      - NODE_ENV=${NODE_ENV}
-      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+      # Clerk authentication
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
+      CLERK_WEBHOOK_SIGNING_SECRET: ${CLERK_WEBHOOK_SIGNING_SECRET}
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+      NEXT_PUBLIC_CLERK_SIGN_IN_URL: ${NEXT_PUBLIC_CLERK_SIGN_IN_URL}
+      NEXT_PUBLIC_CLERK_SIGN_UP_URL: ${NEXT_PUBLIC_CLERK_SIGN_UP_URL}
+      NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL: ${NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL}
+      NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL: ${NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL}
 
       # SendGrid
-      - SENDGRID_API_KEY=${SENDGRID_API_KEY}
-      - SENDGRID_FROM_EMAIL=${SENDGRID_FROM_EMAIL}
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY}
+      SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL}
 
-      # AWS S3
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-      - AWS_REGION=${AWS_REGION}
-      - AWS_S3_BUCKET=${AWS_S3_BUCKET}
+      # AWS S3 (region defaults to us-east-1; on ECS the task role replaces the keys)
+      AWS_REGION: ${AWS_REGION}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+
+      # Next.js
+      NODE_ENV: ${NODE_ENV:-development}
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     networks:
       - duck-network
 
