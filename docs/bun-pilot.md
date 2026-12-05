@@ -121,7 +121,7 @@ Use a disposable database, Clerk development instance, test bucket and SendGrid 
 
 ### Clerk and the protected API
 
-1. Follow [Clerk Authentication Setup](../README.md#clerk-authentication-setup) with development credentials in `.env.local` and set `DATABASE_URL` to your migrated local database. Run `bun run db:generate && bun run db:migrate:deploy && bun run db:seed`, then `bun run build && bun run start --hostname localhost --port 3313`. Rebuild when changing public Clerk settings; Next inlines them at build time.
+1. Follow [Clerk Authentication Setup](../README.md#clerk-authentication-setup) with development credentials in `.env.local` and set `DATABASE_URL` to your disposable local database. Run `bun run db:generate && bun --env-file=.env.local run db:migrate:deploy && bun --env-file=.env.local run db:seed`, then `bun run build && bun run start --hostname localhost --port 3313`. Rebuild when changing public Clerk settings; Next inlines them at build time.
 2. In a signed-out browser at `http://localhost:3313`, open `/dashboard` and `/user-profile` and confirm each redirects to sign-in. Visit `/api/protected` and confirm 401. Sign up via `/sign-up` and complete any verification. Sign out, sign back in via `/sign-in`, and confirm `/dashboard` and `/user-profile` now load.
 3. From the signed-in browser's console on the same origin, run:
 

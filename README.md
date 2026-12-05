@@ -24,7 +24,7 @@ bun run dev                                        # http://localhost:3000
 ```
 
 - **Local env for Prisma CLI:** `prisma.config.ts` imports `dotenv/config` (`.env` only), so pass `--env-file=.env.local` (or export `DATABASE_URL` / use `.env`) when running `db:migrate`, `db:migrate:deploy`, `db:studio`, or `db:seed`.
-- **Fresh DB & dev seed:** Migrations must run against an empty `users` table (see [Clerk cutover runbook](docs/clerk-cutover.md)). `db:seed` upserts placeholder users (`seed_admin`, `seed_seller`, `seed_buyer`), categories, and products; those placeholder `clerkId`s are not Clerk accounts and cannot sign in.
+- **Fresh DB & dev seed:** The `clerk_identity` migration requires an empty `users` table when first applied (see [Clerk cutover runbook](docs/clerk-cutover.md)). This restriction does not apply after the migration has been applied. `db:seed` upserts placeholder users (`seed_admin`, `seed_seller`, `seed_buyer`), categories, and products; those placeholder `clerkId`s are not Clerk accounts and cannot sign in.
 
 ## Clerk Authentication Setup
 
