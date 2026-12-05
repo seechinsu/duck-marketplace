@@ -348,6 +348,7 @@ duck-marketplace/
 - `bun run dev` - Start the development server (`bun --bun next dev`)
 - `bun run build` - Build for production (`bun --bun next build`)
 - `bun run start` - Serve the production build (`bun --bun next start`)
+- `bun run check:bun-runtime` - Check that `db:generate`, `build`, `start` and `dev` run on Bun, not Node (Linux; needs the build env)
 - `bun run lint` - Run ESLint
 - `bun run lint:fix` - Run ESLint with auto-fix
 - `bun run typecheck` - Generate Next route types and type-check with tsc

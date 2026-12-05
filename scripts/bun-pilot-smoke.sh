@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run against an already-started pilot server with the demo seed loaded.
+# Run against an already-started pilot server with the demo seed loaded. Checks HTTP behavior
+# only; `bun run check:bun-runtime` checks that dev, build and start run on Bun.
 set -euo pipefail
 
 base_url=${1:-http://localhost:3000}

@@ -38,6 +38,37 @@ for i in 1 2 3; do
 done
 ```
 
+## Runtime regression check
+
+The smoke script only checks HTTP responses, so a server started on Node would pass it too. Two checks catch a revert to Node:
+
+- **`src/test/runtime-scripts.test.ts`** runs in `bun run test`, part of the required CI `test` job. It fails if `dev`, `build` or `start` no longer starts with `bun --bun next <command>`, or if a Prisma CLI script no longer uses `bunx --bun prisma`.
+- **`bun run check:bun-runtime [port]`** (`scripts/check-bun-runtime.sh`, default port 3317) runs `bun run db:generate`, `bun run build`, `bun run start` and `bun run dev` from `package.json`. It puts a fake `node` first on `PATH` that records each call and exits 97. A script reverted to Node fails as soon as a CLI starts through its `#!/usr/bin/env node` shebang. `bun --bun` puts its own node→bun shim ahead of the fake, so nested `node` calls still run on Bun. While the build runs, the check samples the process tree and requires the `next build` process to be the `bun` binary. For `start` and `dev`, it waits for `GET /api/health` to return 200. It then requires the process listening on the port (from `ss -ltnp`) to be the `bun` binary in the script's own process tree. No process in the tree may be a Node binary. It needs Linux, installed dependencies and the build env (the CI placeholders work), but no database. It rewrites `.next` and the generated Prisma client. It also restores `AGENTS.md`, because `next dev` adds a managed block when it detects an AI coding agent.
+
+Evidence (2026-12-05, Bun 1.4.5, Next.js 16.4.6, Linux aarch64, CI placeholder env):
+
+```text
+$ bun run check:bun-runtime
+==> bun run db:generate
+db:generate: OK (no Node started)
+==> bun run build
+build: OK (34 bun process samples, no Node)
+==> bun run start --port 3317
+start: OK (listener pid 7495 is /home/ubuntu/.bun/bin/bun, no Node)
+==> bun run dev --port 3317
+dev: OK (listener pid 7558 is /home/ubuntu/.bun/bin/bun, no Node)
+Bun runtime check passed: db:generate, build, start and dev run on Bun.
+```
+
+Each script was then reverted in a scratch edit of `package.json`, one at a time, and the check failed every time. `prisma generate`, `next build`, `bun next build`, `next start`, `next dev` and `npx next dev` each failed with `<script> started Node from PATH: node …/node_modules/.bin/<cli> …`. `/usr/bin/node node_modules/next/dist/bin/next start` bypasses `PATH` and failed with `bun run start: :3317 is served by /usr/bin/node, not Bun`. A port already in use fails before the server starts, so another server can't answer for it. The guard test failed for `build: "next build"` and `db:push: "bunx prisma db push"`.
+
+The owner can run the check in CI. Add this step to the `test` job in `.github/workflows/pr-checks.yml` after `Build`. It runs `bun run build` again; the whole check took under 20 seconds locally.
+
+```yaml
+- name: Check the Bun runtime
+  run: bun run check:bun-runtime
+```
+
 ### Prisma probe
 
 Run against a disposable local database after `bun run db:migrate:deploy` and `bun run db:seed`:
@@ -136,6 +167,7 @@ Expect HTTP 200 and no delivered email. Record the outcome without including req
 ## Rollback
 
 1. Use Node 26 from `.nvmrc`. Restore `dev`, `build`, and `start` in `package.json` to `next dev`, `next build`, and `next start`. Remove `--bun` from the Prisma CLI scripts so they use `bunx prisma …` with the CLI's Node shebang. Keep Bun for installing dependencies, running scripts, seeding, and Vitest.
-2. Rebuild with `bun run build` and restart with `bun run start`. `npx next build` is the explicit Node fallback check. Once S8 is available, use its `node-runner` image target for production rollback.
+2. In the same change, remove the [runtime guards](#runtime-regression-check). They fail on purpose once the scripts run on Node. Delete `src/test/runtime-scripts.test.ts`, `scripts/check-bun-runtime.sh` and the `check:bun-runtime` script, plus the CI step if it was added.
+3. Rebuild with `bun run build` and restart with `bun run start`. `npx next build` is the explicit Node fallback check. Once S8 is available, use its `node-runner` image target for production rollback.
 
 No application code was changed. `git grep -n 'Bun\.' -- src prisma` found no Bun-only API use.
