@@ -30,7 +30,7 @@ Planned, not built yet:
 - **Database**: PostgreSQL 15
 - **Authentication**: Clerk with social login and multi-factor authentication
 - **Deployment**: Docker image; the production target is AWS ECS (see `docs/modernization-audit.md`)
-- **Validation**: Zod 4 (environment variables in `src/env.ts`); React Hook Form is installed but unused
+- **Validation**: Zod 4 (environment variables in `src/env.ts` and API input)
 - **Package Manager and Next.js Runtime**: Bun
 - **UI Library**: Shadcn UI with Radix UI primitives
 - **Email**: SendGrid for transactional emails
