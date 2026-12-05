@@ -334,6 +334,7 @@ duck-marketplace/
 ├── prisma.config.ts      # Prisma CLI config (schema, migrations, seed, DATABASE_URL)
 ├── docker-compose.yml    # Docker services
 ├── Dockerfile           # Development application image
+├── Dockerfile.prod      # ECS images (Bun, Node fallback, one-off migrations)
 ├── eslint.config.mjs    # ESLint flat configuration
 ├── prettier.config.mjs  # Prettier configuration
 ├── vitest.config.mts    # Vitest configuration
@@ -370,6 +371,8 @@ bun run test
 That is the command CI runs in `.github/workflows/pr-checks.yml`. The script is `bun --bun vitest run`, so Vitest runs on the Bun runtime; use `bun run test:watch` for watch mode. Tests live beside the code as `src/**/*.test.{ts,tsx}`, with config in `vitest.config.mts` and shared setup in `vitest.setup.ts`.
 
 ## 🐳 Docker Commands
+
+Compose runs the **development** stack. For production images and ECS task settings, see [Deploy to ECS](docs/deploy-ecs.md).
 
 ```bash
 # Build the image, apply pending migrations, start the dev server on :3000
@@ -459,18 +462,11 @@ Use `--env-file .env.local` before the subcommand on subsequent Compose commands
 
 Both files are excluded from the Docker build context by `.dockerignore` (`env.example` is not). Compose passes every variable the app validates in `src/env.ts`, under the same names as `env.example`, to the `app` container at runtime and also supplies `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` as a build argument. The list lives in the `environment:` block of the `app` service in `docker-compose.yml`. Empty values are treated as unset, so optional variables such as `CLERK_WEBHOOK_SIGNING_SECRET` can stay blank. The one-off `migrate` service only needs `DATABASE_URL`. That URL points at the `postgres` service rather than `localhost`.
 
+For Compose only, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` can be set in the same env file (defaults: `duck_marketplace`, `duck_user`, `duck_password`). Compose uses them to build the container database URL; use URL-safe values. The host port is bound to `127.0.0.1:5432`. Changing these variables does not change credentials or the database in an existing PostgreSQL volume.
+
 ## 🚀 Deployment
 
-Production hosting is AWS ECS running the Docker image (architecture decision in `docs/modernization-audit.md`, decisions 4 and 8). The `Dockerfile` in this repository is still the development image (base `node:26.13.1-slim` from `.nvmrc`, runs `bun run dev`). The production image, health route, and graceful shutdown are planned in step S8 of `docs/modernization-audit.md` (section 8.3), and no deployment pipeline exists yet.
-
-Before deploying:
-
-1. **Update environment variables** for the target environment
-2. **Set up Clerk production keys** in your Clerk dashboard
-3. **Configure SendGrid** for transactional email (optional until `sendEmail` has callers)
-4. **Set up AWS S3** for file storage (optional until uploads have callers)
-
-`NEXT_PUBLIC_*` values are inlined at build time, so build one image per environment. Secrets such as `DATABASE_URL`, `CLERK_SECRET_KEY`, and `SENDGRID_API_KEY` belong in the ECS task definition, injected from Secrets Manager or SSM, not baked into the image. For S3 on ECS, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` unset and use the task role.
+Use `Dockerfile.prod` to build an AWS ECS image for each environment. The `runner` target runs the Next.js standalone server on Bun; `node-runner` is the Node rollback. Both expose `/api/health` for liveness and `/api/health?ready=1` for DB readiness. See [Deploy to ECS](docs/deploy-ecs.md) for architecture selection, build-time public configuration, runtime secrets, health checks, and the one-off migration task.
 
 ## 🧩 Integrations & Tooling
 

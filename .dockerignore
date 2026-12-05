@@ -1,5 +1,6 @@
 # Docker build inputs that must not reach the image.
 Dockerfile
+Dockerfile.prod
 .dockerignore
 docker-compose.yml
 README.md
@@ -19,6 +20,10 @@ coverage
 # Generated Prisma client: `bunx prisma generate` recreates it inside the image.
 # prisma/migrations must stay in the context - `prisma migrate deploy` runs from the image.
 src/generated
+
+# Local Clerk config and private key files.
+.clerk
+**/*.pem
 
 # Local env files (.env, .env.local, .envrc, .env-backup, ...) at any depth, so
 # `COPY . .` never bakes credentials into the image. The committed env.example does not
