@@ -1,11 +1,11 @@
 # PROJECT KNOWLEDGE BASE
 
-**Updated:** 2026-12-05 (step S11)
+**Updated:** 2026-12-05 (step S13)
 
 Modernization plan and findings: docs/modernization-audit.md
 
 ## OVERVIEW
-Early-stage duck marketplace: Next.js 16 + React 19 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind 4 + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager and script runner.
+Early-stage duck marketplace: Next.js 16 + React 19 App Router + TypeScript, Prisma/PostgreSQL, Clerk auth, Tailwind 4 + shadcn/ui. ~1.9k LOC; much is scaffolding (unused integration helpers, unused UI primitives). Bun 1.4.5 is the package manager, script runner and Next.js runtime.
 
 ## STRUCTURE
 ```
@@ -77,8 +77,10 @@ bun install
 docker-compose up -d postgres                 # local DB on :5432 (duck_user/duck_password, db duck_marketplace)
 bun run db:generate && bun run db:migrate     # schema sync via committed migrations
 bun run db:seed                               # bun prisma/seed.ts
-bun run dev                                   # :3000
-bun run build
+bun run dev                                   # Next dev on Bun, :3000
+bun run build                                 # Next production build on Bun
+bun run start                                 # Next production server on Bun
+bun run check:bun-runtime                     # asserts db:generate/build/start/dev run on Bun (Linux; build env; rewrites .next)
 bun run typecheck
 bun run lint                                  # eslint . (flat config)
 bun run lint:fix
@@ -88,6 +90,7 @@ bun run test                                  # Vitest 5 on Bun (bun --bun vites
 ```
 
 ## NOTES
+- **Runtime:** `dev`, `build` and `start` force Bun via `bun --bun next`; Prisma CLI scripts force Bun via `bunx --bun prisma`. The seed command in `prisma.config.ts` already runs on Bun. Keep Node 26 for unmodified tooling and rollback; do not use `Bun.*` in application code. `src/test/runtime-scripts.test.ts` fails CI if a script loses `--bun`; `bun run check:bun-runtime` checks that the running processes are Bun. Both fail on purpose after a Node rollback. See [Bun pilot results and rollback](docs/bun-pilot.md) for the remaining live checks.
 - **Tests:** Vitest 5 run on Bun (`bun --bun vitest run`); config in `vitest.config.mts`, setup in `vitest.setup.ts`. Tests live beside the code as `src/**/*.test.{ts,tsx}`; default environment is `node`, component tests opt into jsdom with `// @vitest-environment jsdom`. `server-only` is aliased centrally to `src/test/server-only-stub.ts` (the real package throws outside RSC) - do not `vi.mock` it per file. CI runs `bun run test` between Typecheck and Build.
 - **Lint:** ESLint 10 flat config in `eslint.config.mjs`: `eslint-config-next/core-web-vitals` + `/typescript` + `eslint-config-prettier/flat`, `globalIgnores` for `.next`, `out`, `build`, `next-env.d.ts`, `src/generated`. `next lint` no longer exists; run `eslint .`. Warnings (unused vars) remain; errors fail CI.
 - **Env at build:** `next.config.ts` imports `src/env.ts`, so `next build` and `next typegen` (typecheck) fail without `DATABASE_URL`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`. CI sets placeholders at job level; `SKIP_ENV_VALIDATION=1` bypasses.

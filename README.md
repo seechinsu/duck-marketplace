@@ -31,7 +31,7 @@ Planned, not built yet:
 - **Authentication**: Clerk with social login and multi-factor authentication
 - **Deployment**: Docker image; the production target is AWS ECS (see `docs/modernization-audit.md`)
 - **Validation**: Zod 4 (environment variables in `src/env.ts`); React Hook Form is installed but unused
-- **Package Manager**: Bun
+- **Package Manager and Next.js Runtime**: Bun
 - **UI Library**: Shadcn UI with Radix UI primitives
 - **Email**: SendGrid for transactional emails
 - **File Storage**: AWS S3 for image uploads
@@ -40,7 +40,7 @@ Planned, not built yet:
 ## 📋 Prerequisites
 
 - Bun 1.4.5 (https://bun.sh)
-- Node.js 26 (fallback runtime)
+- Node.js 26 (tooling and fallback runtime)
 - Docker and Docker Compose v2 (`docker compose`)
 - Git
 - Clerk account (for authentication)
@@ -115,9 +115,9 @@ Planned, not built yet:
 
    Prisma 7 generates the client into `src/generated/prisma` (gitignored), so run `db:generate` after every install and schema change. The seed is configured in `prisma.config.ts`, and `db:migrate` does not seed or generate automatically.
 
-   `db:migrate` applies the committed baseline migration `0_init`. Databases previously created with `db push` must be baselined once with `bunx prisma migrate resolve --applied 0_init`.
+   `db:migrate` applies the committed baseline migration `0_init`. Databases previously created with `db push` must be baselined once with `bunx --bun prisma migrate resolve --applied 0_init`.
 
-6. **Start the development server**
+6. **Start the development server on Bun**
    ```bash
    bun run dev
    ```
@@ -347,9 +347,10 @@ duck-marketplace/
 
 ## 🚀 Available Scripts
 
-- `bun run dev` - Start development server
-- `bun run build` - Build for production
-- `bun run start` - Start production server
+- `bun run dev` - Start the development server (`bun --bun next dev`)
+- `bun run build` - Build for production (`bun --bun next build`)
+- `bun run start` - Serve the production build (`bun --bun next start`)
+- `bun run check:bun-runtime` - Check that `db:generate`, `build`, `start` and `dev` run on Bun, not Node (Linux; needs the build env)
 - `bun run lint` - Run ESLint
 - `bun run lint:fix` - Run ESLint with auto-fix
 - `bun run typecheck` - Generate Next route types and type-check with tsc
@@ -363,6 +364,8 @@ duck-marketplace/
 - `bun run db:migrate:deploy` - Apply committed migrations
 - `bun run db:studio` - Open Prisma Studio
 - `bun run db:seed` - Seed database with sample data (runs via Bun)
+
+The Prisma CLI scripts use `bunx --bun prisma`. See the [Bun pilot](docs/bun-pilot.md) for runtime smoke checks, remaining live checks, and the Node rollback procedure.
 
 ## 🧪 Running tests
 
@@ -399,7 +402,7 @@ docker compose run --rm migrate
 docker compose exec app bun run db:seed
 ```
 
-The services have no source bind mounts, so `docker compose exec app bunx prisma generate` would only regenerate the client from the schema already baked into the running container. Rebuild and recreate with `docker compose up --build -d` instead.
+The services have no source bind mounts, so `docker compose exec app bun run db:generate` would only regenerate the client from the schema already baked into the running container. Rebuild and recreate with `docker compose up --build -d` instead.
 
 ### Resetting the database
 
@@ -409,7 +412,7 @@ docker compose down -v
 docker compose up --build -d
 
 # Or reset the schema in place, keeping the container and volume
-docker compose exec app bunx prisma migrate reset --force
+docker compose exec app bunx --bun prisma migrate reset --force
 
 # Either way, seed again if you want sample data
 docker compose exec app bun run db:seed
