@@ -1,6 +1,6 @@
 # PROJECT KNOWLEDGE BASE
 
-**Updated:** 2026-11-29 (step S0)
+**Updated:** 2026-12-05 (step S11)
 
 Modernization plan and findings: docs/modernization-audit.md
 
@@ -13,9 +13,9 @@ duck-marketplace/
 ├── src/
 │   ├── app/            # App Router; api/ = route handlers (products, protected, graphql)
 │   ├── components/     # app components; ui/ = shadcn primitives (button, card, input)
-│   ├── lib/            # db (Prisma singleton), s3, sendgrid, utils (cn)
+│   ├── features/       # domain modules (products: schemas, dto, queries, mutations, actions)
+│   ├── lib/            # db (Prisma singleton), auth/identity, http, slugify, s3, sendgrid, utils
 │   ├── graphql/        # Yoga schema (only Query.hello, no DB access)
-│   ├── types/          # hand-written domain interfaces, NOT generated from Prisma
 │   └── proxy.ts        # clerkMiddleware() (Next 16 proxy), matcher includes /api
 ├── prisma/             # schema.prisma + seed.ts + migrations/ (committed)
 ├── .cmddeck/           # CI/merger test tooling markers (see NOTES)
@@ -27,8 +27,9 @@ duck-marketplace/
 |------|----------|-------|
 | DB access | `src/lib/db.ts` | import `{ prisma }` from `@/lib/db`; never `new PrismaClient()` in app code. Client is generated into `src/generated/prisma` (gitignored; run `bun run db:generate`); types import from `@/generated/prisma/client`. Seed is configured in `prisma.config.ts` |
 | Data model | `prisma/schema.prisma` | 8 models; soft delete (`deletedAt`) on User/Product; history FKs Restrict; owned leaf rows Cascade; tables mapped plural (`@@map`) |
-| REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, return `NextResponse.json(..., { status })` |
-| Auth (server) | `auth()` / `currentUser()` from `@clerk/nextjs/server` | used inline; Clerk cutover runbook: `docs/clerk-cutover.md` |
+| Products domain | `src/features/products/` | `schemas.ts` (zod 4), `dto.ts`, `queries.ts` (`listProducts`), `mutations.ts` (`createProduct`), `actions.ts` (Server Actions) |
+| REST API | `src/app/api/<name>/route.ts` | export `GET`/`POST`, use shared helpers in `src/lib/http.ts` (`jsonOk`, `jsonError`, `parseJsonBody`, `zodFieldErrors`) |
+| Auth (server) | `src/lib/auth/identity.ts` | `getCurrentUser()`, `getLiveProfile()`, `hasRole(...roles)` (live Clerk metadata); Clerk cutover runbook: `docs/clerk-cutover.md` |
 | Auth (client) | `src/components/AuthStatus.tsx` | only `'use client'` file in repo |
 | UI primitives | `src/components/ui/` | Tailwind 4 / React 19 shadcn primitives; CSS-first theme in `src/app/globals.css`; add via `bunx shadcn@latest add <name>` (new-york style) |
 | Seed data | `prisma/seed.ts` | own PrismaClient (fine: runs outside Next) |
@@ -43,10 +44,12 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 | `cn` | fn | `src/lib/utils.ts:4` | 3 | clsx + tailwind-merge, used by ui primitives |
 | `AuthStatus` | client component | `src/components/AuthStatus.tsx` | 2 | Clerk sign-in/profile controls (home, products) |
 | `schema` | Yoga schema | `src/graphql/schema.ts` | 1 | consumed by `api/graphql/route.ts` |
-| `GET`/`POST` | route | `src/app/api/products/route.ts` | - | list (filter/paginate) + create product |
-| `GET`/`POST` | route | `src/app/api/protected/route.ts` | - | Clerk-gated example, 401 if no `userId` |
+| `listProducts`, `createProduct` | fn | `src/features/products/{queries,mutations}.ts` | 3 | shared products DAL (server-only, narrow select, DTOs, Clerk SELLER/ADMIN auth) |
+| `jsonOk`, `jsonError`, `parseJsonBody` | fn | `src/lib/http.ts` | 3 | shared route response, JSON parsing, and Zod error helpers |
+| `GET`/`POST` | route | `src/app/api/products/route.ts` | - | zod-validated list + SELLER/ADMIN create product (201/400/401/403/409) |
+| `GET`/`POST` | route | `src/app/api/protected/route.ts` | - | Clerk-gated example (401/200 GET, zod-validated POST) |
 | `RootLayout` | layout | `src/app/layout.tsx` | - | `ClerkProvider`, Inter font, globals.css |
-| `ProductsPage` | server page | `src/app/products/page.tsx` | - | `prisma.product.findMany` directly in RSC |
+| `ProductsPage` | server page | `src/app/products/page.tsx` | - | validated `searchParams` -> `listProducts`, search form, `<Link>` pagination |
 | `ProductCard` | component | `src/components/ProductCard.tsx` | 0 | unused; products page inlines its own card |
 | `uploadToS3`, `createPresignedUploadUrl`, `sendEmail` | fn | `src/lib/{s3,sendgrid}.ts` | 0 | server-only, lazy clients, no callers yet |
 
@@ -54,15 +57,14 @@ LSP unavailable at generation; refs = distinct importing files (grep/ast-grep). 
 - Server Components by default; add `'use client'` only for hooks/interactivity.
 - Aliases: `@/*` -> `src/*` (the only alias).
 - Prettier (config in `prettier.config.mjs`): single quotes, semicolons, width 100, trailing commas `all`, Tailwind class sorting via `prettier-plugin-tailwindcss` (also inside `cn()`/`cva()`). The codebase is fully formatted and CI runs `format:check`; run `bun run format` before committing. Markdown is excluded in `.prettierignore`.
-- Validation is manual truthiness checks; `zod` + `react-hook-form` are installed but unused despite README.
-- Errors in routes: `try/catch` -> `console.error` -> generic 500 JSON. No shared error helper.
+- Input validation uses Zod 4 schemas (e.g. `src/features/products/schemas.ts`) with `zodFieldErrors()` for field-level 400 responses.
+- Errors in routes use `src/lib/http.ts` (`jsonOk`, `jsonError`, `errorResponse`, `parseJsonBody`).
 - Branches: agents may only create `agent/*` branches (repository ruleset); one PR per step, as in docs/modernization-audit.md.
 - Stacked PRs: branch each layer from its parent layer's final commit and never merge layers into each other, so GitHub's auto-rebase replays cleanly after a lower layer merges. Agents cannot force-push, so a layer that needs restacking gets a new branch. GitHub only honors the owner's ruleset bypass for the lowest PR in a stack, so stacks are merged one layer at a time from the bottom.
 - Money fields are Prisma `Decimal` (`Product.price`, `Order.total`, `OrderItem.price`) - convert before JSON/arithmetic.
 
 ## ANTI-PATTERNS (THIS PROJECT)
 - Do not instantiate `PrismaClient` inside `src/` - use the singleton.
-- Do not trust `POST /api/products` as a pattern: unauthenticated, hard-coded `sellerId = 'temp-seller-id'` (FK will fail). TODO at line 89.
 - Do not treat Prisma `User.password` / seed passwords as the auth source - identity is Clerk; no Clerk<->Prisma user sync exists.
 - Do not hard-delete User or Product rows - set `deletedAt`; Restrict FKs will block deletes that would erase order history.
 - Never merge branch `soak-test-ci` - its workflow just sleeps 35 min.
