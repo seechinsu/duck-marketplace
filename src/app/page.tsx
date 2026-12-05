@@ -7,8 +7,7 @@ import { SiteHeader } from '@/components/site/SiteHeader';
 
 export const metadata: Metadata = {
   title: { absolute: 'Duck Marketplace' },
-  description:
-    'Your trusted ecommerce marketplace for quality products. Browse, buy, and sell with confidence.',
+  description: 'Browse, buy, and sell quality products with confidence on Duck Marketplace.',
 };
 
 export default function HomePage() {

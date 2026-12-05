@@ -12,7 +12,6 @@ export default function ContactPage() {
       title="Contact Us"
       lead="Direct support channels are coming soon as Duck Marketplace prepares for launch."
       body="Email support and an interactive contact form are not live yet in this early preview release."
-      links={[{ href: '/help', label: 'Visit the Help Center' }]}
     />
   );
 }

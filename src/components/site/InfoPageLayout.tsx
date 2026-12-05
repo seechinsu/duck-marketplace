@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { SiteFooter } from '@/components/site/SiteFooter';
 import { SiteHeader } from '@/components/site/SiteHeader';
 
@@ -6,10 +5,9 @@ interface InfoPageProps {
   title: string;
   lead: string;
   body: string;
-  links?: ReadonlyArray<{ href: string; label: string }>;
 }
 
-export function InfoPageLayout({ title, lead, body, links = [] }: InfoPageProps) {
+export function InfoPageLayout({ title, lead, body }: InfoPageProps) {
   return (
     <div className="flex min-h-screen flex-col bg-gray-50">
       <SiteHeader />
@@ -18,15 +16,6 @@ export function InfoPageLayout({ title, lead, body, links = [] }: InfoPageProps)
           <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
           <p className="mt-3 text-base text-gray-600">{lead}</p>
           <p className="mt-6 text-sm leading-6 text-gray-700">{body}</p>
-          {links.length > 0 ? (
-            <div className="mt-6 flex flex-wrap gap-4 text-sm">
-              {links.map(({ href, label }) => (
-                <Link key={href} href={href} className="font-medium text-primary-700 underline">
-                  {label}
-                </Link>
-              ))}
-            </div>
-          ) : null}
         </article>
       </main>
       <SiteFooter />

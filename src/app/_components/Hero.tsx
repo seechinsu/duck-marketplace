@@ -2,14 +2,8 @@ import Link from 'next/link';
 
 export function Hero() {
   return (
-    <section
-      aria-labelledby="hero-heading"
-      className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8"
-    >
-      <h1
-        id="hero-heading"
-        className="text-4xl font-extrabold text-gray-900 sm:text-5xl md:text-6xl"
-      >
+    <section className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
+      <h1 className="text-4xl font-extrabold text-gray-900 sm:text-5xl md:text-6xl">
         Welcome to <span className="text-primary-600">Duck Marketplace</span>
       </h1>
       <p className="mx-auto mt-3 max-w-md text-base text-gray-600 sm:text-lg md:mt-5 md:max-w-3xl md:text-xl">

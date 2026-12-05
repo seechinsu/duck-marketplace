@@ -31,10 +31,8 @@ export function Features() {
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ title, body, Icon, bg }) => (
             <div key={title} className="flex items-start rounded-lg bg-white p-6 shadow-sm">
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md ${bg}`}
-              >
-                <Icon aria-hidden="true" className="h-5 w-5 text-white" />
+              <div className={`flex size-10 shrink-0 items-center justify-center rounded-md ${bg}`}>
+                <Icon aria-hidden="true" className="size-5 text-white" />
               </div>
               <div className="ml-4">
                 <h3 className="text-lg font-medium text-gray-900">{title}</h3>

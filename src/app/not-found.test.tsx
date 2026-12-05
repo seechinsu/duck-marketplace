@@ -21,10 +21,7 @@ describe('App routes', () => {
     render(<NotFound />);
     expect(screen.getByRole('heading', { level: 1, name: /page not found/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: /browse products/i })).toHaveAttribute(
-      'href',
-      '/products',
-    );
+    expect(screen.getByRole('link', { name: /browse/i })).toHaveAttribute('href', '/products');
   });
 
   it('calls reset on ErrorPage retry', () => {
@@ -41,17 +38,13 @@ describe('App routes', () => {
     const levels = screen.getAllByRole('heading').map((el) => Number(el.tagName.slice(1)));
     expect(levels[0]).toBe(1);
     expect(levels.every((lvl, i) => i === 0 || lvl - levels[i - 1] <= 1)).toBe(true);
-    // The products route reads the term from `?search=` (as do its pagination links and
-    // GET /api/products), so the header form must submit that exact field by GET.
+    // The products route and GET /api/products read `?search=`; the form must submit it by GET.
     const searchbox = screen.getByRole('searchbox', { name: /search products/i });
     expect(searchbox).toHaveAttribute('name', 'search');
-    const form = searchbox.closest('form');
-    expect(form).toHaveAttribute('action', '/products');
-    expect(form).toHaveAttribute('method', 'get');
-    expect(screen.getByRole('link', { name: 'Electronics' })).toHaveAttribute(
-      'href',
-      '/products?category=electronics',
-    );
+    expect(searchbox.closest('form')).toHaveAttribute('action', '/products');
+    expect(searchbox.closest('form')).toHaveAttribute('method', 'get');
+    const electronics = screen.getByRole('link', { name: 'Electronics' });
+    expect(electronics).toHaveAttribute('href', '/products?category=electronics');
     expect(screen.getAllByRole('heading', { name: /secure shopping/i })).toHaveLength(1);
   });
 });

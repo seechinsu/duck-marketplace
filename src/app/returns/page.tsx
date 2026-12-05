@@ -12,7 +12,6 @@ export default function ReturnsPage() {
       title="Returns & Refunds"
       lead="Our return and refund policy will take effect when live purchasing launches."
       body="No live orders or returns are processed in this early preview. Return windows, eligibility rules, and refund timelines will be published here before checkout opens."
-      links={[{ href: '/help', label: 'Visit the Help Center' }]}
     />
   );
 }

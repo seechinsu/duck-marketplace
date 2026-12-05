@@ -2,12 +2,8 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import AuthStatus from '@/components/AuthStatus';
 
-/**
- * Shared site header. Below `lg` the search form takes its own full-width row and the
- * navigation wraps under the wordmark when it does not fit, so narrow screens (320px)
- * never scroll horizontally. From `lg` up the search sits between them on one row; the
- * navigation drops to a second row only when the signed-in controls leave no room for it.
- */
+// Wraps instead of reordering, so tab order matches what is shown: on narrow screens the
+// search, then the navigation, drop onto their own rows rather than scrolling sideways.
 export function SiteHeader({ showSearch = false }: { showSearch?: boolean }) {
   return (
     <header className="border-b bg-white shadow-xs">
@@ -20,7 +16,7 @@ export function SiteHeader({ showSearch = false }: { showSearch?: boolean }) {
             action="/products"
             method="get"
             role="search"
-            className="order-last basis-full lg:order-none lg:mx-4 lg:max-w-2xl lg:flex-[1_1_16rem]"
+            className="max-w-2xl flex-[1_1_16rem] lg:mx-4"
           >
             <label htmlFor="site-search" className="sr-only">
               Search products

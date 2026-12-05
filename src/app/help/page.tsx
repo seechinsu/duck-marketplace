@@ -12,11 +12,6 @@ export default function HelpPage() {
       title="Help Center"
       lead="Quick answers about what works in this preview of Duck Marketplace."
       body="You can browse listings and create an account today. Checkout, shipping fulfillment, and returns are still in development and are not yet active."
-      links={[
-        { href: '/products', label: 'Browse Products' },
-        { href: '/shipping', label: 'Shipping Info' },
-        { href: '/returns', label: 'Returns' },
-      ]}
     />
   );
 }

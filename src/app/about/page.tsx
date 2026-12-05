@@ -12,7 +12,6 @@ export default function AboutPage() {
       title="About Duck Marketplace"
       lead="An early-stage ecommerce marketplace for discovering, buying, and selling quality products."
       body="Duck Marketplace is under active development. You can browse the catalog and create an account today while checkout, seller listings, and order tracking are being built."
-      links={[{ href: '/products', label: 'Browse Products' }]}
     />
   );
 }

@@ -12,7 +12,6 @@ export default function ShippingPage() {
       title="Shipping Information"
       lead="Shipping and fulfillment details will be published before live ordering opens."
       body="Checkout and physical shipping are not enabled in this preview release. Carrier options, rates, and delivery estimates will be posted here when ordering launches."
-      links={[{ href: '/products', label: 'Return to Products' }]}
     />
   );
 }
