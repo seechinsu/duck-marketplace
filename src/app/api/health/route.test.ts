@@ -17,6 +17,7 @@ it.each(['', '?ready=0'])('reports liveness without querying the database (%s)',
   const response = await probe(query);
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ status: 'ok' });
+  expect(response.headers.get('cache-control')).toBe('no-store');
   expect(queryRaw).not.toHaveBeenCalled();
 });
 
@@ -25,6 +26,7 @@ it('reports readiness after a successful database query', async () => {
   const response = await probe('?ready=1');
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ status: 'ok' });
+  expect(response.headers.get('cache-control')).toBe('no-store');
   expect(queryRaw).toHaveBeenCalledExactlyOnceWith(['SELECT 1']);
 });
 
@@ -33,4 +35,5 @@ it('reports unavailable without exposing database errors', async () => {
   const response = await probe('?ready=1');
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({ status: 'unavailable' });
+  expect(response.headers.get('cache-control')).toBe('no-store');
 });
