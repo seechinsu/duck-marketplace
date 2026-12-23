@@ -13,4 +13,8 @@ describe('slugify', () => {
   it('leaves already-slugged input unchanged', () => {
     expect(slugify('rubber.duck.deluxe')).toBe('rubber.duck.deluxe');
   });
+
+  it('separates a number from the punctuation before it', () => {
+    expect(slugify('Rubber Duck #42')).toBe('rubber-duck-42');
+  });
 });
