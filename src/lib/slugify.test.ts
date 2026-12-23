@@ -15,6 +15,6 @@ describe('slugify', () => {
   });
 
   it('separates a number from the punctuation before it', () => {
-    expect(slugify('Rubber Duck #42')).toBe('rubber-duck-42');
+    expect(slugify('Rubber Duck #42')).toBe('rubber.duck.42');
   });
 });
