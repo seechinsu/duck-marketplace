@@ -17,4 +17,8 @@ describe('slugify', () => {
   it('separates a number from the punctuation before it', () => {
     expect(slugify('Rubber Duck #42')).toBe('rubber.duck.42');
   });
+
+  it('returns an empty string when the input is only punctuation and spaces', () => {
+    expect(slugify(' !?-- ')).toBe('');
+  });
 });
