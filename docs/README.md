@@ -11,3 +11,7 @@ This index lists the supporting documents for this repository.
 ## Keeping this index current
 
 When you add, rename or remove a document in `docs/`, update this list in the same pull request. Keep the list in alphabetical order by title.
+
+## Writing an entry
+
+Link the document's title with a relative path, then say what the document covers in one plain sentence. Leave out details that change often, such as version numbers.
