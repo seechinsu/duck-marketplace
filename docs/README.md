@@ -1,8 +1,8 @@
 # Documentation
 
-Supporting documents for this repository. Start with the [root README](../README.md) for setup and commands.
+This index lists the supporting documents for this repository.
 
-- [Bun runtime pilot](bun-pilot.md): the S13 pilot of Bun 1.4.5, with build and start evidence, the live gate checks still open on the owner, and the Node 26 rollback steps.
-- [Clerk cutover runbook](clerk-cutover.md): applying the `clerk_identity` migration to a new, empty database, plus prerequisites, roles, verification and rollback.
-- [Deploy the production image to AWS ECS](deploy-ecs.md): building one `Dockerfile.prod` image per environment, configuring the web task, health checks and shutdown, and applying migrations once per release.
-- [Modernization audit](modernization-audit.md): the audit of the stack against current versions, its decisions, defects, tooling and architecture items, and the approved execution plan.
+- [Bun runtime pilot](bun-pilot.md) covers the S13 Bun 1.4.5 pilot, including build and start evidence, runtime regression checks, remaining live checks, and Node 26 rollback steps.
+- [Clerk cutover runbook](clerk-cutover.md) describes applying the `clerk_identity` migration to a new, empty database, along with prerequisites, webhook setup, roles, verification, and rollback.
+- [Deploy the production image to AWS ECS](deploy-ecs.md) covers building per-environment `Dockerfile.prod` web images, configuring the ECS web task, health checks and shutdown, and running migrations once per release with a one-off `migrator` task.
+- [Modernization audit](modernization-audit.md) describes the 2026-11-29 stack audit, including target versions, decisions, defects, tooling and architecture items, the Bun evaluation, and the approved execution plan.
