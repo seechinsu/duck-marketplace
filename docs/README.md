@@ -1,0 +1,9 @@
+# Documentation
+
+This index lists the supporting documents for this repository.
+
+- [Bun runtime pilot](bun-pilot.md) covers the S13 Bun 1.4.5 pilot, including build and start evidence, runtime regression checks, remaining live checks, and Node 26 rollback steps.
+- [Clerk cutover runbook](clerk-cutover.md) describes applying the `clerk_identity` migration to a new, empty database, along with prerequisites, webhook setup, roles, verification, and rollback.
+- [Deploy the production image to AWS ECS](deploy-ecs.md) covers building per-environment `Dockerfile.prod` web images, configuring the ECS web task, health checks and shutdown, and running migrations once per release with a one-off `migrator` task.
+- [Glossary](glossary.md) defines terms used in the Prisma schema and the application code.
+- [Modernization audit](modernization-audit.md) describes the 2026-11-29 stack audit, including target versions, decisions, defects, tooling and architecture items, the Bun evaluation, and the approved execution plan.
