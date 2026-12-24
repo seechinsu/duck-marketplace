@@ -6,5 +6,5 @@ locals {
 
 # The full environment name, for example duck-marketplace-staging.
 output "canary_31_name" {
-  value = local.canary_31_nmae
+  value = local.canary_31_name
 }
