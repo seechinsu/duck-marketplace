@@ -1,8 +1,8 @@
 # Glossary
 
-Terms this repo uses for accounts, as the Prisma schema and the `protected` and `webhooks` API routes define them.
+This glossary defines the account terms used by the Prisma schema, auth helpers, and API routes.
 
-- **User** — A row in the `users` table, keyed by the unique Clerk ID (`clerkId`) and holding a cached profile snapshot (name, email, avatar, role, `clerkUpdatedAt`) plus a `deletedAt` tombstone; the protected route returns it and reads its name and email.
-- **Role** — The `Role` enum value on a user (`USER`, `SELLER`, `ADMIN`), defaulting to `USER`; the Clerk webhook takes it from Clerk public metadata and falls back to `USER` for anything else, and deletion resets it to `USER`.
-- **Session** — A Clerk sign-in session, which this repo never stores: the protected route identifies the user by the session's Clerk ID (401 without one), and the webhook route acknowledges session events without writing to the database.
-- **Webhook** — A signed Clerk event handled by `POST /api/webhooks/clerk`, which verifies the signing secret, upserts a user on `user.created` and `user.updated`, and tombstones one on `user.deleted`.
+- **User** — A local account record in the `users` table linked to a Clerk user by its unique `clerkId`, storing a cached profile snapshot and an optional `deletedAt` tombstone.
+- **Role** — A `Role` enum value (`USER`, `SELLER`, or `ADMIN`) read from Clerk public metadata that defaults to `USER` when missing or unrecognized and resets to `USER` on deletion.
+- **Session** — A Clerk-managed sign-in state that is not stored in the database, where auth resolves the active user from the authenticated Clerk user ID (not the session ID) and the webhook route ignores non-user events.
+- **Webhook** — A signed Clerk event handled by `POST /api/webhooks/clerk`, which verifies the event signature using the signing secret, creates or updates active users with newer snapshots on `user.created` and `user.updated`, and tombstones users with `deletedAt` on `user.deleted`.
