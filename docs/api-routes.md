@@ -13,3 +13,7 @@ Reference for the HTTP route handlers under `src/app/api/`.
 ## Product list parameters
 
 `GET /api/products` checks its query parameters with `listProductsQuerySchema` in `src/features/products/schemas.ts`. `page` defaults to 1. `limit` defaults to 12 and can be at most 48. `search` can be up to 100 characters, and `category` must be a valid slug. An invalid value returns `400` with `fieldErrors`.
+
+## Error responses
+
+`/api/products` returns errors as JSON with an `error` message. When the server knows which fields are wrong, the body also has `fieldErrors`, which maps each field name to a list of messages. Errors that don't belong to one field are listed under `_form`. The helpers are in `src/lib/http.ts`.
