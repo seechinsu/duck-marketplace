@@ -9,3 +9,7 @@ Reference for the HTTP route handlers under `src/app/api/`.
 | `/api/products`       | `GET`, `POST`            | `POST` only (`SELLER` or `ADMIN`) | Lists active products with optional `page`, `limit`, `search`, and `category` (slug) query parameters on `GET`, or creates a product for the signed-in seller or admin on `POST`.                                                         |
 | `/api/protected`      | `GET`, `POST`            | Yes                               | Returns `message`, `userId` (Clerk ID), and `user` (`id`, `name`, `email`) on `GET`, or validates a `message` payload and returns `message`, `userId`, and `data.message` on `POST`.                                                      |
 | `/api/webhooks/clerk` | `POST`                   | No (webhook signature)            | Verifies Clerk webhook signatures, upserts newer snapshots on `user.created` and `user.updated`, tombstones rows (`deletedAt`, `role: 'USER'`) on `user.deleted` in the `users` table, and acknowledges other verified events with `204`. |
+
+## Error responses
+
+`/api/products` returns errors as JSON with an `error` message. When the server knows which fields are wrong, the body also has `fieldErrors`, which maps each field name to a list of messages. Errors that don't belong to one field are listed under `_form`. The helpers are in `src/lib/http.ts`.
